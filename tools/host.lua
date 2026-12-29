@@ -1,0 +1,157 @@
+-- A simple model of Infinifusion and the game. Runs several mods, each in its own environment.
+if not unreal then                  -- the game. If the model of any-demon-navi is there, that one is used
+    MAP, BATTLE, STOP, MOUSE, PC, ROWS, WAIT, RELOADS, CAMP, PADUI, PADKIND, LG = 62, false, nil, 0, "pc", 130, {}, 0, false, false, "E_GAMEPAD_XBOX", "ja"
+    MX, MY, LIVE = 0, 0, {}
+    smtvv = {
+        map_data = { GetMapID = function() return MAP end },
+        external_reference = { BPL_IsBattleExcuting = function() return BATTLE end },
+        system_data = { GetL10NName = function() return LG end },
+        key_config = { LoadActionAxisMapping = function() RELOADS = RELOADS + 1; ROWS = 130 end },
+        show_mouse_cursor = { PushShowMouseCursor = function() MOUSE = MOUSE + 1 end, PopShowMouseCursor = function() MOUSE = MOUSE - 1 end },
+        camp = { IsCampOpen = function() return CAMP end }, game_data = { IsBootingIconHelp = function() return false end },
+        pad = { CheckGamePadUI = function() return PADUI end },
+    }
+    unreal = {
+        gameplay_statics = { GetPlayerController = function() return PC end, IsGamePaused = function() return false end },
+        widget_layout = { GetMousePositionScaledByDPI = function() return true, MX, MY end,
+                          GetViewportSize = function() return { X = 2560, Y = 1440 } end, GetViewportScale = function() return 1440 / 1080 end },
+        widget = function(d)
+            local w = { d = d }
+            LIVE[w] = true
+            function w:replace(x) assert(LIVE[self]); self.d = x end
+            function w:remove() LIVE[self] = nil end
+            return w
+        end,
+        object = setmetatable({
+            find = function() return { "t" } end,
+            get = function(_, k)
+                if k == "ActionMappings" then local t = {} for i = 1, ROWS do t[i] = {} end return t end
+                return k == "Text" and "日本語" or k
+            end,
+            call = function(_, f, a, b)
+                if f == "SetProjectIgnoreAllInput" then assert(b == "MapPause"); STOP = a
+                elseif f == "IsProjectActionInputIgnored" then return STOP == true
+                elseif f == "GetConnectedGamepadType_ForSteam" then return PADKIND
+                elseif f == "WasInputKeyJustPressed" then return a == KEY
+                elseif f == "WasInputKeyJustReleased" then return a == UP
+                elseif f == "IsInputKeyDown" then return a == HOLD end
+                return false
+            end,
+        }, { __call = function(_, d)
+            local old = ROWS
+            assert(old > 0, "the table is empty already")
+            WAIT[#WAIT + 1] = function() ROWS = 0 end
+            return { remove = function() WAIT[#WAIT + 1] = function() ROWS = old end end }
+        end }),
+    }
+end
+
+-- The windows that overlap. WINDOWS = { [window] = { class, visibility of the container } }
+WINDOWS = { ["/T.Party_1"] = { "WB_MapCharaPanel_C", "SelfHitTestInvisible" }, ["/T.Gauge_1"] = { "WB_MagatsuhiGauge_C", "Visible" } }
+do
+    local make, get, call = unreal.widget, unreal.object.get, unreal.object.call
+    unreal.widget = setmetatable({ GetAllWidgetsOfClass = function(class, top)
+        local out = {}
+        for path, window in pairs(WINDOWS) do
+            if class == "/Script/UMG.UserWidget" or class:match("[^.]+$") == window[1] then out[#out + 1] = path end
+        end
+        return out
+    end }, { __call = function(_, d) return make(d) end })
+    unreal.object.get = function(path, name)
+        if name == "WidgetTree" then return path .. ".Tree" end
+        if name == "RootWidget" then return path:gsub("%.Tree$", "") .. ".Root" end
+        return get(path, name)
+    end
+    unreal.object.call = function(path, name, ...)
+        if name == "GetIsVisible" then return true end
+        if name ~= "GetVisibility" and name ~= "SetVisibility" then return call(path, name, ...) end
+        local window = assert(WINDOWS[path:match("^(.*)%.Root$")], "no such object")
+        if name == "GetVisibility" then return window[2] end
+        if STUCK_WINDOW and ... ~= "Hidden" then error("stuck") end
+        window[2] = ...
+    end
+end
+
+local mods, watchers, ticks, onload, saves = {}, {}, {}, {}, {}
+LOG = {}
+local function copy(v)
+    assert(type(v) ~= "function", "a function cannot go across")
+    if type(v) ~= "table" then return v end
+    local out = {}
+    for k, x in pairs(v) do out[k] = copy(x) end
+    return out
+end
+
+function start(id, file, needs)
+    for _, need in ipairs(needs) do if not mods[need] then return false end end
+    local allowed, offers, busy, loaded = { [id] = true }, {}, {}, {}
+    for _, need in ipairs(needs) do allowed[need] = true end
+    mods[id] = offers
+    local own = {
+        null = "NULL",
+        log = function(...) LOG[#LOG + 1] = id .. ": " .. table.concat({ ... }, " ") end,
+        every = function(span, fn)
+            if not EVERY_ON then return end         -- only for the combinations that use it
+            local left = span
+            ticks[#ticks + 1] = { id, function(f) left = left - f.seconds; if left <= 0 then left = span; fn() end end }
+        end, after = function() end,
+        tick = { on = function(fn) ticks[#ticks + 1] = { id, fn } end },
+        offer = function(name, fn) assert(not offers[name]); offers[name] = fn end,
+        mod = function(other)
+            assert(allowed[other], "write it into needs")
+            return setmetatable({}, { __index = function(_, name)
+                local full = other .. "." .. name
+                return setmetatable({ on = function(_, fn)
+                    assert(mods[other][name], "no " .. full)
+                    watchers[full] = watchers[full] or {}
+                    table.insert(watchers[full], fn)
+                end }, { __call = function(_, ...)
+                    assert(mods[other][name], "no " .. full)
+                    assert(not busy[full], "called from inside itself: " .. full)
+                    busy[full] = true
+                    local args = copy({ ... })
+                    local got = table.pack(pcall(mods[other][name], table.unpack(args, 1, select("#", ...))))
+                    busy[full] = nil
+                    if not got[1] then error(got[2], 0) end
+                    for _, fn in ipairs(watchers[full] or {}) do fn { arguments = copy(args), results = {} } end
+                    return copy(got[2])
+                end })
+            end })
+        end,
+        save = {
+            get = function(name) return copy((saves[id] or {})[name]) end,
+            set = function(name, value) saves[id] = saves[id] or {}; saves[id][name] = copy(value) end,
+            loaded = { on = function(fn) onload[#onload + 1] = fn end },
+        },
+    }
+    local env = setmetatable({ infinifusion = own }, { __index = _G })
+    env.require = function(name)
+        if loaded[name] == nil then
+            local text = file(name:gsub("%.", "/") .. ".lua")
+            if not text then error('require: this mod has no file "' .. name .. '"') end
+            loaded[name] = assert(load(text, id .. "/" .. name, "t", env))()
+        end
+        return loaded[name]
+    end
+    assert(load(file("main.lua"), id .. "/main", "t", env))()
+    return true
+end
+
+function frame(seconds, backwards)  -- also run in reverse order, to see that the result does not depend on which mod comes first
+    for i = 1, #ticks do ticks[backwards and #ticks + 1 - i or i][2] { seconds = seconds } end
+    local now = WAIT
+    WAIT = {}
+    for _, fn in ipairs(now) do fn() end
+end
+function save_state() return copy(saves) end
+function load_state(state) saves = copy(state); for _, fn in ipairs(onload) do fn { start = "load" } end end
+function screen_text()
+    local t = {}
+    for w in pairs(LIVE) do
+        if w.d.set.Text then t[#t + 1] = { w.d.slot.Position.Y, w.d.slot.Position.X, w.d.set.Text } end
+    end
+    table.sort(t, function(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[2] < b[2] end)
+    local s = ""
+    for _, x in ipairs(t) do s = s .. x[3] .. "\n" end
+    return s
+end

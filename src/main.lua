@@ -1,0 +1,1101 @@
+-- Yayoi MCM {VERSION}
+-- Puts the settings of other mods on one screen. How other mods use it: docs/API.md.
+local game = require "game"         -- stops the controls of the game and gives them back
+local covers = require "covers"     -- hides the game's UI that overlaps and shows it again
+local keymap = require "keys"       -- the keys that can be assigned
+local screen = require "screen"     -- draws texts and boxes on the screen
+
+local ME = "makiyayoi.yayoi-mcm"
+local KEYS = {                      -- All but menu and pad_menu work only while the screen is open
+    menu = { "F8" }, click = { "LeftMouseButton" },
+    use = { "Enter", "Gamepad_FaceButton_Bottom" }, back = { "BackSpace" },
+    escape = { "Escape" },                          -- closes the screen, or only an open list or question, or goes back from a page. Works when let go
+    none = { "Gamepad_FaceButton_Bottom" },         -- only while waiting for a key: no key (escape on the keyboard)
+    up = { "Up", "MouseScrollUp", "Gamepad_DPad_Up" }, down = { "Down", "MouseScrollDown", "Gamepad_DPad_Down" },
+    left = { "Left", "Gamepad_DPad_Left" }, right = { "Right", "Gamepad_DPad_Right" },
+    pad_menu = { "Gamepad_DPad_Right" },            -- held to open
+    reset = { "R", "Gamepad_FaceButton_Left" },     -- puts the selected item back to its default
+    smaller = { "F9", "Gamepad_LeftShoulder" }, bigger = { "F10", "Gamepad_RightShoulder" },      -- the number of a row in a long list (list)
+    pad_back = { "Gamepad_FaceButton_Right" },      -- works when let go
+}
+
+-- Headings, values and key hints are English in every language. Only the descriptions of items (help) are translated.
+local T = { title = "Yayoi MCM", on = "On", off = "Off", open = "Open", back = "Back", nothing = "No settings",
+            run = "Run", pressed = "Pressed", done = "Done", sure = "Are you sure?", cancel = "Cancel",
+            reset = "Reset All", broken = "Registration Error", why = "This mod could not add its settings. Tell its author:\n",
+            no_key = "None", asking = "Press a key...", shared = "  (shared)", anyway = "Use Anyway", the_game = "the game",
+            taken = "%s is already used by: %s", also = "Also used by: %s",
+            -- The key hints, one { key, action } per line. The third value shows the line only if the selected item can do it. No characters that the font of the English version lacks (arrows, circles, squares)
+            mods = { { "Up / Down / Wheel", "Move" }, { "Enter / Right / Click", "Select" }, { "Esc / {menu}", "Close" } },
+            items = { { "Up / Down / Wheel", "Move" }, { "Left / Right", "Change", "change" }, { "Enter / Click", "Toggle / Open" },
+                      { "R", "Reset to Default", "reset" }, { "Backspace / Esc", "Back / Close", "main" }, { "Backspace / Esc", "Back", "page" } },
+            pad_mods = { { "D-pad Up / Down", "Move" }, { "D-pad Right / {a}", "Select" }, { "{b}", "Close" } },
+            pad_items = { { "D-pad Up / Down", "Move" }, { "D-pad Left / Right", "Change", "change" }, { "{a}", "Toggle / Open" },
+                          { "{x}", "Reset to Default", "reset" }, { "{b}", "Back" } },
+            drop = { { "Up / Down / Wheel", "Move" }, { "Enter / Click", "Select" }, { "Backspace / Esc", "Cancel" }, { "{menu}", "Close" } },
+            pad_drop = { { "D-pad Up / Down", "Move" }, { "{a}", "Select" }, { "{b}", "Cancel" } },
+            capture = { { "Any other key", "Use this key" }, { "Esc", "No key" }, { "Backspace / Click", "Cancel" } },
+            needed = { { "Any other key", "Use this key" }, { "Backspace / Esc", "Cancel" } },     -- items that must have a key
+            pad_needed = { { "Keyboard key", "Use this key" }, { "{b}", "Cancel" } },
+            pad_capture = { { "Keyboard key", "Use this key" }, { "{a}", "No key" }, { "{b}", "Cancel" } },
+            -- long list (list)
+            list = { { "Up / Down / Wheel", "Move" }, { "Left / Right", "Change ", "group" }, { "Enter / Click", "Select" },
+                     { "R", "Reset to Default", "reset" }, { "F9 / F10", "Smaller / Larger", "amount" }, { "Backspace / Esc", "Back" } },
+            pad_list = { { "D-pad Up / Down", "Move" }, { "D-pad Left / Right", "Change ", "group" }, { "{a}", "Select" },
+                         { "{x}", "Reset to Default", "reset" }, { "{lb} / {rb}", "Smaller / Larger", "amount" }, { "{b}", "Back" } },
+            group = "Group", nobody = "None", vacant = "Empty",
+            drag = " / Drag", now = "Current" }
+-- The description of the "Reset All" row that this mod adds.
+local RESET_HELP = { ja = "この MOD の設定を、ページの中も含めて、すべて初期値に戻す", en = "Puts every setting of this mod back to its default, those on its pages too",
+                     ko = "이 MOD의 모든 설정을, 페이지 안의 것까지 기본값으로 되돌립니다",
+                     ["zh-Hans"] = "将此 MOD 的所有设置 (包括子页面) 恢复为默认值", ["zh-Hant"] = "將此 MOD 的所有設定 (包括子頁面) 恢復為預設值" }
+local language = "en"               -- the language of the game, used to choose the descriptions
+
+local save = infinifusion.save
+local mods, order = {}, {}          -- The registered mods { [id] = { id, title, items, all } } and their order. all has every item, also those in pages. broken has the reason if registering failed
+local values = {}                   -- only values that differ from the default { [id] = { [item name] = value } }
+local queue = {}                    -- what to tell in the next frame, so that a mod is not called back while it registers
+
+---------------------------------------------------------------- registering and values
+
+-- Empty functions that only tell. Other mods watch them with infinifusion.mod("makiyayoi.yayoi-mcm").changed.on("post", ...).
+infinifusion.offer("changed", function(id, name, value) end)
+infinifusion.offer("open_screen", function(id, name, pad, key, key_text) end)      -- key is the key that opens this screen now, key_text how it is shown
+infinifusion.offer("pressed", function(id, name, pad) end)          -- a button was chosen, or the key of a key item was pressed on the field
+infinifusion.offer("adjusted", function(id, name, row, amount) end)       -- the number of a row changed in a long list (list)
+-- The mod shown on the right, the selected item and the open page. Empty texts if there is none.
+infinifusion.offer("viewing", function(id, name, page) end)
+
+-- Passes a message on to every mod that watches "message". For mods that work together but do not need each other: infinifusion.mod only
+-- takes mods named in needs, and all of them have this one there. What the messages mean is up to them. It is told in the next frame,
+-- so that the receiver can answer from inside its watcher.
+infinifusion.offer("message", function(channel, message) end)
+infinifusion.offer("send", function(channel, message)
+    if type(channel) ~= "string" or channel == "" then error("send takes a channel (a text, such as the id of the mod it is for), then a message", 0) end
+    if message == nil then error("send takes a channel, then a message", 0) end
+    queue[#queue + 1] = { "message", channel, message }
+end)
+
+local function is_text(value)
+    if type(value) == "string" then return value ~= "" end
+    if type(value) ~= "table" or next(value) == nil then return false end
+    for code, text in pairs(value) do
+        if type(code) ~= "string" or type(text) ~= "string" then return false end
+    end
+    return true
+end
+
+-- Chooses the text for the language from a text or { en = "...", ja = "..." }.
+-- Shortens the code to look further (zh-Hans-CN, zh-Hans, zh), then takes en, then ja.
+local function say(value)
+    if type(value) ~= "table" then return value and tostring(value) or "" end
+    local code = language
+    while code do
+        if value[code] then return value[code] end
+        code = code:match("^(.+)%-")
+    end
+    return value.en or value.ja or value[next(value)]
+end
+
+local function possible(item, value)
+    if item.type == "toggle" then return type(value) == "boolean" end
+    if item.type == "number" then return type(value) == "number" and value >= item.min and value <= item.max end
+    if item.type == "choice" then
+        for i, choice in ipairs(item.choices) do if choice.value == value then return i end end
+    end
+    if item.type == "list" then return value == "" or item.places[value] ~= nil end   -- an empty text means "nothing chosen"
+    if item.needed then return keymap.known(value) and value ~= "R" end             -- the key that opens this screen. R is used inside it
+    if item.type == "key" then return value == "" or keymap.known(value) end      -- an empty text means "no key"
+    return false
+end
+
+-- The known field names. Others are noted in the log as typing mistakes (not an error).
+local FIELDS = {
+    all = "name type title help page enabled_by", mod = "title version author items", header = "", toggle = "default value",
+    number = "default value min max step unit slider", choice = "default value choices", screen = "value", key = "default value", button = "value confirm", page = "preview empty",
+    list = "default value rows none start preview group_title reset_title amount note",
+}
+local PLAIN = { header = true, screen = true, button = true, page = true }      -- types without a value
+local noted = {}                    -- typing mistakes already noted, so that registering again does not repeat them
+
+local function check_fields(from, where, ...)
+    local known = " " .. table.concat({ ... }, " ") .. " "
+    local odd = {}
+    for name in pairs(from) do if not known:find(" " .. tostring(name) .. " ", 1, true) then odd[#odd + 1] = tostring(name) end end
+    table.sort(odd)
+    for _, name in ipairs(odd) do
+        local line = ("%s: unknown field \"%s\" is ignored. Known here:%s"):format(where, name, known:gsub("%s+", " "):gsub(" $", ""))
+        if not noted[line] then noted[line] = true; infinifusion.log(line) end
+    end
+end
+
+local READ
+READ = {
+    toggle = function() end,
+    header = function() end,
+    key = function() end,
+    button = function(item, from, bad)
+        if from.value ~= nil and not is_text(from.value) then bad("value must be a text") end
+        if from.confirm ~= nil and type(from.confirm) ~= "boolean" and not is_text(from.confirm) then bad("confirm must be true or a text") end
+        item.value, item.confirm = from.value, from.confirm == true and T.sure or from.confirm or nil
+    end,
+    page = function(item, from) item.preview, item.empty, item.items = from.preview == true, from.empty, {} end,
+    screen = function(item, from, bad)
+        if from.value ~= nil and not is_text(from.value) then bad("value must be a text") end
+        item.value = from.value
+    end,
+    number = function(item, from, bad)
+        item.min, item.max, item.step = from.min, from.max, from.step or 1
+        if type(item.min) ~= "number" or type(item.max) ~= "number" or item.min >= item.max then bad("needs min and max") end
+        if type(item.step) ~= "number" or item.step <= 0 then bad("step must be more than 0") end
+        if from.unit ~= nil and not is_text(from.unit) then bad("unit must be a text") end
+        if from.slider ~= nil and type(from.slider) ~= "boolean" then bad("slider must be true or false") end
+        item.unit, item.digits, item.slider = from.unit, 0, from.slider ~= false
+        while item.digits < 3 and math.abs(item.step * 10 ^ item.digits - math.floor(item.step * 10 ^ item.digits + 0.5)) > 1e-6 do
+            item.digits = item.digits + 1
+        end
+    end,
+    list = function(item, from, bad)
+        for _, name in ipairs { "none", "group_title", "reset_title", "note" } do
+            if from[name] ~= nil and from[name] ~= "" and not is_text(from[name]) then bad(name .. " must be a text") end
+            item[name] = from[name]
+        end
+        if type(from.rows) ~= "table" then bad("needs a list of rows") end
+        if from.amount ~= nil then
+            if type(from.amount) ~= "table" or not is_text(from.amount.title) then bad("amount needs a title") end
+            item.amount = { title = from.amount.title, type = "number" }
+            READ.number(item.amount, from.amount, function(why) bad("amount: " .. why) end)
+        end
+        item.start, item.preview, item.rows, item.places = from.start, from.preview == true, {}, {}
+        for i, row in ipairs(from.rows) do
+            if type(row) ~= "table" then row = { value = row, title = tostring(row) } end
+            if type(row.value) ~= "string" and type(row.value) ~= "number" or row.value == "" or not is_text(row.title) then bad("row " .. i .. " needs a value and a title") end
+            if item.places[row.value] then bad("row " .. i .. ": this value is there twice") end
+            if row.group ~= nil and not is_text(row.group) then bad("row " .. i .. ": group must be a text") end
+            if item.amount and not possible(item.amount, row.amount) then bad("row " .. i .. ": amount is missing or not possible") end
+            item.rows[i], item.places[row.value] = { value = row.value, title = row.title, group = row.group, amount = row.amount }, i
+            item.grouped = item.grouped or row.group ~= nil
+        end
+    end,
+    choice = function(item, from, bad)
+        if type(from.choices) ~= "table" or #from.choices == 0 then bad("needs a list of choices") end
+        item.choices = {}
+        for i, choice in ipairs(from.choices) do
+            if type(choice) ~= "table" then choice = { value = choice, title = tostring(choice) } end
+            if type(choice.value) ~= "string" and type(choice.value) ~= "number" or not is_text(choice.title) then
+                bad("choice " .. i .. " needs a value and a title")
+            end
+            item.choices[i] = { value = choice.value, title = choice.title }
+        end
+    end,
+}
+
+local function place_in(list, thing)
+    for i, other in ipairs(list) do if other == thing then return i end end
+end
+
+-- A mistake is an error on the side of the mod that registers.
+local function read(id, about)
+    if type(id) ~= "string" or id == "" or type(about) ~= "table" then error("register takes the id of your mod, then a table", 0) end
+    if not is_text(about.title) then error(id .. ": title must be a text, or texts by language", 0) end
+    if about.version ~= nil and (type(about.version) ~= "string" or about.version == "") then error(id .. ": version must be a text", 0) end
+    if about.author ~= nil and (type(about.author) ~= "string" or not about.author:find("%S")) then error(id .. ": author must be a text", 0) end
+    local mod, names = { id = id, title = about.title, version = about.version, author = about.author, items = {}, all = {} }, {}
+    if about.items ~= nil and type(about.items) ~= "table" then error(id .. ": items must be a list", 0) end
+    check_fields(about, id, FIELDS.mod)
+    for i, from in ipairs(about.items or {}) do
+        local function bad(why) error(("%s: item %d (%s): %s"):format(id, i, type(from) == "table" and tostring(from.name or from.title) or "?", why), 0) end
+        if type(from) ~= "table" then bad("must be a table") end
+        if (from.name ~= nil or from.type ~= "header") and (type(from.name) ~= "string" or from.name == "") then bad("needs a name") end
+        if from.name and names[from.name] then bad("this name is there twice") end
+        if not READ[from.type] then bad("type must be toggle, number, choice, list, screen, button, key, header or page") end
+        if not is_text(from.title) then bad("needs a title") end
+        if from.help ~= nil and not is_text(from.help) then bad("help must be a text") end
+        check_fields(from, ("%s: item %d (%s)"):format(id, i, from.name or tostring(from.title)), FIELDS.all, FIELDS[from.type])
+        if from.name then names[from.name] = true end
+        local item = { name = from.name, type = from.type, title = from.title, help = from.help, default = from.default }
+        READ[item.type](item, from, bad)
+        item.plain = PLAIN[item.type]
+        if item.type == "page" then
+            if item.empty ~= nil and not is_text(item.empty) then bad("empty must be a text") end
+            if from.page ~= nil then bad("a page cannot be in a page") end
+        end
+        if not item.plain and from.value ~= nil then      -- the other mod keeps the value, this one does not save it
+            if not possible(item, from.value) then bad("value is not possible") end
+            item.own, item.value = true, from.value
+            if item.default == nil then item.default, item.no_default = from.value, true end      -- the default is not known, so there is nothing to go back to
+        end
+        if not item.plain and not possible(item, item.default) then bad("default is missing or not possible") end
+        if item.type == "key" and from.default == "F8" and id ~= ME then bad("F8 opens this menu, choose another default") end
+        item.enabled_by = from.enabled_by
+        mod.all[i] = item
+    end
+    for i, item in ipairs(mod.all) do               -- an item with page goes into that page
+        local name, into = about.items[i].page, mod
+        if name ~= nil then
+            into = nil
+            for _, x in ipairs(mod.all) do if x.type == "page" and x.name == name then into = x end end
+            if not into then error(("%s: item %d (%s): page must name a page of this mod"):format(id, i, item.name), 0) end
+        end
+        item.home = into
+        table.insert(into.items, item)
+    end
+    for _, x in ipairs(mod.all) do                  -- A page ends with a row to go back with the mouse alone. For an empty page, its description is empty
+        if x.type == "page" then
+            x.items[#x.items + 1] = { name = "", type = "back", plain = true, title = T.back, help = #x.items == 0 and x.empty or nil }
+        end
+    end
+    local count = 0
+    for _, item in ipairs(mod.all) do if not item.plain and not item.no_default then count = count + 1 end end
+    if count > 1 then mod.items[#mod.items + 1] = { name = "", type = "reset", plain = true, title = T.reset, help = RESET_HELP, confirm = T.sure } end
+    for i, item in ipairs(mod.all) do               -- replaces the name with the on / off item itself
+        if item.enabled_by ~= nil then
+            local other
+            for _, x in ipairs(item.home.items) do if x.name == item.enabled_by and x.type == "toggle" and x ~= item then other = x end end
+            if not other or about.items[place_in(mod.all, other)].enabled_by ~= nil then
+                error(("%s: item %d (%s): enabled_by must name a toggle of the same list that has no enabled_by itself"):format(id, i, item.name), 0)
+            end
+            item.enabled_by = other
+        end
+    end
+    return mod
+end
+
+local function value_of(id, item)
+    if item.own then return item.value end
+    local own = values[id] and values[id][item.name]
+    if own ~= nil and possible(item, own) then return own end
+    return item.default
+end
+
+-- Not selectable while the item in enabled_by is off. The value stays.
+local function usable(id, item) return not item.enabled_by or value_of(id, item.enabled_by) end
+
+-- Whether the key of a key item works. Not while its whole page is not selectable.
+local function active(id, item) return usable(id, item) and (item.home.type ~= "page" or usable(id, item.home)) end
+
+-- Other items and controls of the game that use this key, or nil.
+local function users(key, item)
+    if key == "" then return nil end
+    local out = {}
+    for _, id in ipairs(order) do
+        for _, x in ipairs(mods[id].all) do
+            if x.type == "key" and x ~= item and value_of(id, x) == key then out[#out + 1] = say(mods[id].title) .. " - " .. say(x.title) end
+        end
+    end
+    local game_use = keymap.by_game(key)
+    if game_use then out[#out + 1] = T.the_game .. " (" .. game_use .. ")" end
+    return out[1] and table.concat(out, ", ")
+end
+
+local function can_reset(item) return not item.plain and not item.no_default end
+
+-- A heading is never selectable.
+local function selectable(id, item) return item.type ~= "header" and usable(id, item) end
+
+local function tell_all(id)
+    for _, item in ipairs(mods[id].all) do
+        if not item.plain and not item.own then queue[#queue + 1] = { "changed", id, item.name, value_of(id, item) } end
+    end
+end
+
+local dirty = false                 -- something was registered while the screen is open
+
+local function add(id, about)
+    local mod = read(id, about)
+    if not mods[id] then
+        table.insert(order, order[#order] == ME and #order or #order + 1, id)     -- this mod itself is always last
+    end
+    mods[id], dirty = mod, true
+    tell_all(id)
+    local now = {}
+    for _, item in ipairs(mod.all) do if not item.plain then now[item.name] = value_of(id, item) end end
+    return now
+end
+
+infinifusion.offer("register", function(id, about)
+    if id == ME then error("this id is the menu's own", 0) end
+    local ok, now = pcall(add, id, about)
+    if not ok then                  -- show it in the list too. An earlier registration stays in use
+        if type(id) == "string" and id ~= "" then
+            if not mods[id] then
+                mods[id] = { id = id, title = type(about) == "table" and is_text(about.title) and about.title or id, items = {}, all = {} }
+                table.insert(order, #order, id)
+            end
+            mods[id].broken, dirty = tostring(now), true
+        end
+        error(now, 0)
+    end
+    infinifusion.log("registered " .. id .. ", " .. #mods[id].all .. " items")
+    return now
+end)
+
+local capture                       -- the item (key) that waits for a key, or nil
+local flash                         -- a text shown in the value column for a moment after choosing { item =, text =, left = seconds left }
+
+-- Changes the value of an item whose mod keeps it, or the text of a screen or button. Without a text it is "Open" / "Run" again.
+infinifusion.offer("show_value", function(id, name, text)
+    for _, x in ipairs(mods[id] and mods[id].all or {}) do
+        if x.name == name and x.own then
+            if not possible(x, text) then error(id .. ": this value is not possible for " .. name, 0) end
+            if x.value ~= text then x.value, dirty = text, true end
+            return
+        end
+    end
+    local item
+    for _, x in ipairs(mods[id] and mods[id].all or {}) do if x.name == name and (x.type == "screen" or x.type == "button") then item = x end end
+    if not item then error(tostring(id) .. ": no screen or button item " .. tostring(name), 0) end
+    if text ~= nil and not is_text(text) then error(id .. ": the value must be a text", 0) end
+    item.value, dirty = text, true
+    if flash and flash.item == item then flash = nil end
+end)
+
+-- Changes the line at the bottom of a long list. An empty text or nil removes it.
+infinifusion.offer("show_note", function(id, name, text)
+    if text ~= nil and text ~= "" and not is_text(text) then error(tostring(id) .. ": the note must be a text", 0) end
+    for _, x in ipairs(mods[id] and mods[id].all or {}) do
+        if x.name == name and x.type == "list" then
+            if x.note ~= text then x.note, dirty = text, true end
+            return
+        end
+    end
+    error(tostring(id) .. ": no list item " .. tostring(name), 0)
+end)
+
+local LONG = { name = "long_press", type = "number", default = 0.5, min = 0.3, max = 1.5, step = 0.1,
+               title = "Hold Time", unit = " s",
+               help = { ja = "十字キー右を何秒押し続けると、この画面が開くか", en = "How long to hold D-pad Right to open this screen",
+                        ko = "십자 키 오른쪽을 몇 초 동안 누르면 이 화면이 열리는지 정합니다",
+                        ["zh-Hans"] = "按住十字键右多少秒后打开此画面", ["zh-Hant"] = "按住十字鍵右多少秒後開啟此畫面" } }
+add(ME, { title = "MCM Settings", version = "{VERSION}", author = "makiyayoi", items = {
+    { name = "open_key", type = "key", default = "F8", title = "Open Key",
+      help = { ja = "この画面を開くキー。開いている間に押すと閉じる\nセーブデータごとに覚える", en = "The key that opens this screen, and closes it again\nEach save remembers its own",
+               ko = "이 화면을 여는 키. 열려 있을 때 누르면 닫힙니다\n세이브 데이터마다 따로 기억합니다",
+               ["zh-Hans"] = "打开此画面的按键，打开时再按则关闭\n每个存档分别记录", ["zh-Hant"] = "開啟此畫面的按鍵，開啟時再按則關閉\n每個存檔分別記錄" } },
+    LONG } })
+local OPEN = mods[ME].all[1]
+OPEN.needed = true                  -- without a key the keyboard could not open the screen any more
+
+local function try(what, ...)
+    local ok, message = pcall(...)
+    if not ok then infinifusion.log(what .. ": " .. tostring(message)) end
+    return ok
+end
+
+local function set_value(id, item, value)
+    if value == value_of(id, item) then return end
+    if item.own then
+        item.value = value
+        queue[#queue + 1] = { "changed", id, item.name, value }
+        return
+    end
+    values[id] = values[id] or {}
+    if value == item.default then values[id][item.name] = nil else values[id][item.name] = value end
+    if next(values[id]) == nil then values[id] = nil end
+    try("save", save.set, "values", next(values) and values or nil)
+    queue[#queue + 1] = { "changed", id, item.name, value }
+end
+
+local function reset(id, item)
+    if can_reset(item) then set_value(id, item, item.default) end
+end
+
+-- Also removes values of items that are not registered now (such as the size of a demon outside the party).
+local function reset_all(id)
+    for _, item in ipairs(mods[id].all) do reset(id, item) end
+    if values[id] then
+        values[id] = nil
+        try("save", save.set, "values", next(values) and values or nil)
+    end
+end
+
+-- The number after count steps from min, kept in the range and without rounding errors.
+local function number_at(rule, count)
+    local new = math.max(rule.min, math.min(rule.max, rule.min + count * rule.step))
+    return rule.digits == 0 and math.type(rule.min) == "integer" and math.floor(new + 0.5)
+        or tonumber(("%." .. math.max(rule.digits, 3) .. "f"):format(new))
+end
+
+-- A number moved by some steps (less than 0 is down). From a value between steps, the first step goes to the next one in that direction.
+local function stepped(rule, now, step)
+    local count = (now - rule.min) / rule.step
+    return number_at(rule, (step > 0 and math.floor(count + 1e-6) or math.ceil(count - 1e-6)) + step)
+end
+
+-- The number at a place on a slider, from 0 (min) to 1 (max). max can be reached even if it is not on a step.
+local function number_on(rule, part)
+    local wanted = rule.min + math.max(0, math.min(1, part)) * (rule.max - rule.min)
+    local new = number_at(rule, math.floor((wanted - rule.min) / rule.step + 0.5))
+    return rule.max - wanted < math.abs(new - wanted) and rule.max or new
+end
+
+-- Moves the value by one with Left / Right.
+local function change(id, item, step)
+    local now = value_of(id, item)
+    if item.type == "toggle" then set_value(id, item, not now)
+    elseif item.type == "number" then set_value(id, item, stepped(item, now, step))
+    elseif item.type == "choice" then
+        set_value(id, item, item.choices[(possible(item, now) - 1 + step) % #item.choices + 1].value)
+    end
+end
+
+local function number_text(rule, value) return ("%." .. rule.digits .. "f"):format(value) .. say(rule.unit) end
+
+local function shown_value(id, item)
+    if flash and flash.item == item then return flash.text end
+    if item.type == "back" or item.type == "reset" or item.type == "header" then return "" end
+    if item.plain then return item.value and say(item.value) or item.type == "button" and T.run or T.open end
+    if capture == item then return T.asking end
+    local now = value_of(id, item)
+    if item.type == "key" then return "[ " .. (now == "" and T.no_key or keymap.show(now)) .. " ]" .. (users(now, item) and T.shared or "") end
+    if item.type == "toggle" then return now and T.on or T.off end
+    if item.type == "list" then return say(now ~= "" and item.rows[item.places[now]].title or item.none or T.nobody) end
+    if item.type == "choice" then return "[ " .. say(item.choices[possible(item, now)].title) .. " ]" end
+    return item.bar and number_text(item, now) or "<  " .. number_text(item, now) .. "  >"
+end
+
+---------------------------------------------------------------- the screen
+
+-- 70% of the width and height of the screen (1344 x 756), in the middle. Positions count from the middle of the screen.
+local TOP, HEIGHT = -378, 756
+local LIST = { left = -672, width = 380, first = -314, step = 27, rows = 25 }
+local PANEL = { first = -314, step = 31, rows = 15 }     -- arrange sets the left edge and the width
+local HELP = { first = 166, step = 23, line = 219, keys = 230, action = 230 }    -- heights of the description, the line and the key hints, and where the column of actions starts
+-- The shape of a long list (list). amount and note are the heights of the number of the row and of the note.
+local ROWS = { first = -314, step = 27, rows = 17, amount = 158, note = 181, line = 211, keys = 222 }
+-- The list of choices. left follows the value column. With more than rows, one row less and "number / total" below.
+local DROP = { width = 424, step = 27, rows = 7, edge = 6 }
+-- A slider in the value column: the number, "<", the bar, ">". arrow is the room for "<" and ">", knob the size of the knob.
+-- Where the arrows and the bar start, and how long the bar is, depends on the shape (arrange).
+local SLIDER = { arrow = 18, knob = 8, tall = 18, middle = 13 }
+local MARGIN, TEXT_SIZE = 24, 13
+local WHITE, GOLD, GRAY, DIM = screen.WHITE, screen.GOLD, screen.GRAY, screen.DIM
+
+local open = false
+local chosen                        -- the selected mod
+local pane = "mods"                 -- what is being controlled: the list on the left "mods", or the settings on the right "items"
+local page                          -- the item of the open page, or nil
+local at = 1                        -- the selected item
+local list                          -- the open long list { item = the item, at = number of the selected row }, or nil
+local spots = {}                    -- the row last looked at in each long list { ["id of the mod/name of the item"] = value of the row }. Forgotten when loading
+local drop                          -- the open list of choices or question, or nil
+                                    -- { item = the item, choices = the choices, at = selected number, ask = the question, pick = function that gets the number }
+local drag                          -- what the mouse button holds { name = the item, row = value of the row in a long list, grip = distance from the knob, or step = -1 or 1 on an arrow }, or nil
+local pad = false                   -- whether a gamepad was used last
+local narrow = false                -- whether it is the narrow shape at the left edge
+
+-- The shape of the settings on the right. value is where the value column starts, title and the others are how wide a text may be.
+-- While a preview page is open, the list goes away and the panel moves to the left edge, so that the field can be seen.
+local function arrange()
+    local sheet = list and list.item or page
+    narrow = sheet ~= nil and sheet.preview == true
+    local shape = narrow and { width = 680, value = 420, title = 44, text = 27, name = 60, help = 72, bar = 96, bar_width = 116 }
+        or { left = -284, width = 956, value = 520, title = 55, text = 45, name = 90, help = 104, bar = 138, bar_width = 250 }
+    if narrow then shape.left = 20 - screen.half_width() end
+    for key, value in pairs(shape) do PANEL[key] = value end
+    DROP.left = PANEL.left + PANEL.width - MARGIN - DROP.width
+    SLIDER.left, SLIDER.width = PANEL.left + PANEL.value + PANEL.bar, PANEL.bar_width
+end
+
+-- Whether a number is shown as a slider. Not if its mod does not want that, or if the number would not fit before the bar.
+local function slides(rule)
+    if not rule.slider then return false end
+    local room = PANEL.bar - SLIDER.arrow
+    return screen.width(number_text(rule, rule.min), TEXT_SIZE) <= room and screen.width(number_text(rule, rule.max), TEXT_SIZE) <= room
+end
+
+-- What a mouse at x is on: "bar", or the step of an arrow (-1 or 1), or nil.
+local function slider_part(x)
+    local from, to = SLIDER.left - SLIDER.arrow // 2, SLIDER.left + SLIDER.width + SLIDER.arrow // 2
+    if x >= from and x <= to then return "bar" end
+    if x >= from - SLIDER.arrow and x < from then return -1 end
+    if x > to and x <= to + SLIDER.arrow then return 1 end
+end
+
+local function part_of(rule, value) return (value - rule.min) / (rule.max - rule.min) end
+
+local function place(id) return place_in(order, id) end
+
+-- The items shown on the right now.
+local function shown() return (page or mods[chosen]).items end
+
+local function leave_page()
+    local old = page
+    page, drop = nil, nil
+    at = 1
+    for i, item in ipairs(mods[chosen] and mods[chosen].items or {}) do if item.name == old.name then at = i end end
+end
+
+local function open_list(item)
+    if #item.rows == 0 then flash = { item = item, text = T.vacant, left = 1 }; return end
+    local spot = item.places[spots[chosen .. "/" .. item.name]]
+    list = { item = item, at = spot or item.start ~= nil and item.places[item.start] or item.places[value_of(chosen, item)] or 1 }
+end
+
+-- The number of the first row to show, so that the selected row can be seen.
+local function top(index, count, rows) return math.max(1, math.min(index - rows // 2, count - rows + 1)) end
+
+-- Makes sure that something that exists is selected, even if the registrations changed.
+local function settle()
+    if not mods[chosen] then chosen, pane, at, page = order[1], "mods", 1, nil end
+    if page then                    -- registered again: use the page of the same name
+        local now
+        for _, x in ipairs(mods[chosen].items) do if x.type == "page" and x.name == page.name and usable(chosen, x) then now = x end end
+        if now then page = now else leave_page() end
+    end
+    local items = shown()
+    if list then                    -- registered again: use the same row of the list of the same name
+        local row = list.item.rows[list.at].value
+        local now
+        for i, x in ipairs(items) do if x.type == "list" and x.name == list.item.name and #x.rows > 0 and usable(chosen, x) then now, at = x, i end end
+        list = now and pane == "items" and { item = now, at = now.places[row] or math.min(list.at, #now.rows) } or nil
+        if list then spots[chosen .. "/" .. now.name] = now.rows[list.at].value end
+    end
+    local any = false
+    for _, x in ipairs(items) do any = any or selectable(chosen, x) end
+    if not any then pane = "mods" end
+    at = math.max(1, math.min(at, #items))
+    local item = items[at]
+    if any and item.type ~= "header" and not usable(chosen, item) then at = place_in(items, item.enabled_by) end
+    while any and not selectable(chosen, items[at]) do at = at % #items + 1 end
+    if drop and (pane ~= "items" or drop.item ~= items[at]) then drop = nil end
+    if capture and (pane ~= "items" or capture ~= items[at]) then capture = nil end
+end
+
+-- Where the list of choices goes. Below the item, or above it if it does not fit into the rows of the settings.
+local function drop_place()
+    local count = #drop.choices
+    local rows = count <= DROP.rows and count or DROP.rows - 1
+    local height = (rows + (count > rows and 1 or 0)) * DROP.step + 2 * DROP.edge
+    local row = at - top(at, #shown(), PANEL.rows)
+    local y = PANEL.first + (row + 1) * PANEL.step - 4
+    if y + height > PANEL.first + PANEL.rows * PANEL.step then y = PANEL.first + row * PANEL.step - 4 - height end
+    return { left = DROP.left, width = DROP.width, y = y, height = height, first = y + DROP.edge, step = DROP.step,
+             rows = rows, count = count, from = top(drop.at, count, rows) }
+end
+
+local function draw_drop()
+    local area, now = drop_place(), drop.item.type == "choice" and possible(drop.item, value_of(chosen, drop.item))
+    screen.box("drop edge", area.left - 1, area.y - 1, area.width + 2, area.height + 2, screen.LINE, 94)
+    screen.box("drop back", area.left, area.y, area.width, area.height, screen.DARK, 95)
+    for row = 1, area.rows do
+        local index = area.from + row - 1
+        local y, mine = area.first + (row - 1) * area.step, index == drop.at
+        screen.write("drop" .. row, area.left + 12, y, (mine and "> " or "   ") .. say(drop.choices[index].title), TEXT_SIZE, mine and GOLD or WHITE, 34, 96)
+        screen.write("drop now" .. row, area.left + 335, y, index == now and T.now or "", TEXT_SIZE, screen.KEY, 10, 96)
+    end
+    if area.count > area.rows then
+        screen.write("drop count", area.left + 12, area.first + area.rows * area.step, "   " .. drop.at .. " / " .. area.count, TEXT_SIZE, GRAY, 34, 96)
+    end
+end
+
+-- The on / off mark. Drawn with boxes, because a character may be missing in a font. Filled only when on.
+local CHECK = { size = 16, down = 5, text = 26 }        -- down lines it up with the text of the row, text is where On / Off starts
+local function draw_check(row, x, y, on, color)
+    y = y + CHECK.down
+    screen.box("check edge " .. row, x, y, CHECK.size, CHECK.size, color, 91)
+    screen.box("check back " .. row, x + 2, y + 2, CHECK.size - 4, CHECK.size - 4, screen.DARK, 92)
+    if on then screen.box("check mark " .. row, x + 4, y + 4, CHECK.size - 8, CHECK.size - 8, color, 93)
+    else screen.remove("^check mark " .. row .. "$") end
+end
+
+-- The arrows and the bar of a slider. A small mark shows where the default is. usual is the default, nil if there is none.
+local function draw_slider(row, y, rule, value, usual, color)
+    local left, width, middle = SLIDER.left, SLIDER.width, y + SLIDER.middle
+    local at_x = left + math.floor(part_of(rule, value) * width + 0.5)
+    screen.write("slide less " .. row, left - SLIDER.arrow, y, "<", TEXT_SIZE, color, 1)
+    screen.write("slide more " .. row, left + width + SLIDER.arrow - 9, y, ">", TEXT_SIZE, color, 1)
+    screen.box("slide bar " .. row, left, middle - 2, width, 4, color == DIM and screen.DARK or screen.LINE, 91)
+    if at_x > left then screen.box("slide fill " .. row, left, middle - 2, at_x - left, 4, color, 92) else screen.remove("^slide fill " .. row .. "$") end
+    if usual then screen.box("slide usual " .. row, left + math.floor(part_of(rule, usual) * width + 0.5) - 1, middle - 6, 2, 12, color == DIM and DIM or GRAY, 93)
+    else screen.remove("^slide usual " .. row .. "$") end
+    screen.box("slide knob " .. row, at_x - SLIDER.knob // 2, middle - SLIDER.tall // 2, SLIDER.knob, SLIDER.tall, color, 94)
+end
+
+-- The key hints. lines is a table of { key, action }.
+local function draw_keys(lines, first, count)
+    local names = pad and game.button_names() or { menu = keymap.show(value_of(ME, OPEN)) }
+    for i = 1, count do
+        local y, text = first + (i - 1) * HELP.step, lines[i] or { "", "" }
+        local key = text[1]:gsub("{(%w+)}", names)
+        screen.write("key" .. i, PANEL.left + MARGIN, y, key, 12, screen.KEY, 40)
+        screen.write("action" .. i, PANEL.left + MARGIN + HELP.action, y, text[2], 12, WHITE, 40)
+    end
+end
+
+local function amount_text(item, row)
+    return say(item.amount.title) .. " " .. number_text(item.amount, row.amount)
+end
+
+-- Whether the number of the rows of the open long list has a slider. It is at the right of its text.
+local function amount_slides()
+    local rule = list.item.amount
+    if not rule or not rule.slider then return false end
+    local room = PANEL.value + PANEL.bar - SLIDER.arrow - MARGIN
+    local function fits(value) return screen.width(say(rule.title) .. " " .. number_text(rule, value), TEXT_SIZE) <= room end
+    return fits(rule.min) and fits(rule.max)
+end
+
+local function draw_list()
+    local item, now = list.item, value_of(chosen, list.item)
+    for _, name in ipairs { "^item%d", "^value%d", "^head ", "^check ", "^help%d", "^slide %a+ %d" } do screen.remove(name) end
+    local first = top(list.at, #item.rows, ROWS.rows)
+    for line = 1, ROWS.rows do
+        local index = first + line - 1
+        local row, mine = item.rows[index], index == list.at
+        local text = row and (mine and "> " or "   ") .. (row.group and say(row.group) .. "  " or "") .. say(row.title) .. (row.value == now and "  (" .. T.now .. ")" or "") or ""
+        screen.write("row" .. line, PANEL.left + MARGIN, ROWS.first + (line - 1) * ROWS.step, text, TEXT_SIZE,
+            mine and GOLD or row and row.value == now and screen.GREEN or WHITE, narrow and 70 or 104)
+    end
+    local help = screen.wrap(say(item.help), PANEL.help)
+    local above, below = item.amount and amount_text(item, item.rows[list.at]), say(item.note)
+    if not above and below == "" then above, below = help[1] or "", help[2] or "" end
+    screen.write("amount", PANEL.left + MARGIN, ROWS.amount, above or "", TEXT_SIZE, item.amount and GOLD or WHITE, 70)
+    if amount_slides() then draw_slider("amount", ROWS.amount, item.amount, item.rows[list.at].amount, nil, GOLD) else screen.remove("^slide ") end
+    screen.write("note", PANEL.left + MARGIN, ROWS.note, below, TEXT_SIZE, WHITE, 70)
+    screen.box("line", PANEL.left + MARGIN, ROWS.line, PANEL.width - 2 * MARGIN, 1, screen.LINE)
+    local lines = {}
+    for _, line in ipairs(T[pad and "pad_list" or "list"]) do
+        if line[3] == "group" then if item.grouped then lines[#lines + 1] = { line[1], line[2] .. say(item.group_title or T.group) } end
+        elseif line[3] == "reset" then if can_reset(item) then lines[#lines + 1] = { line[1], item.reset_title and say(item.reset_title) or line[2] } end
+        elseif line[3] ~= "amount" then lines[#lines + 1] = line
+        elseif item.amount then lines[#lines + 1] = not pad and amount_slides() and { line[1] .. T.drag, line[2] } or line end
+    end
+    draw_keys(lines, ROWS.keys, 6)
+end
+
+local function draw()
+    settle()
+    arrange()
+    local mod, items, first = mods[chosen], shown(), nil
+    if narrow then
+        for _, name in ipairs { "^list$", "^title$", "^mod%d+$" } do screen.remove(name) end
+    else
+        screen.box("list", LIST.left, TOP, LIST.width, HEIGHT)
+        screen.write("title", LIST.left + MARGIN, TOP + 20, T.title, 14, WHITE, 36)
+        first = top(place(chosen), #order, LIST.rows)
+    end
+    screen.box("panel", PANEL.left, TOP, PANEL.width, HEIGHT)
+    for row = 1, narrow and 0 or LIST.rows do
+        local id = order[first + row - 1]
+        local mine = id == chosen
+        screen.write("mod" .. row, LIST.left + MARGIN, LIST.first + (row - 1) * LIST.step,
+            id and (mine and "> " or "   ") .. say(mods[id].title) or "", TEXT_SIZE,
+            id and mods[id].broken and screen.RED or mine and (pane == "mods" and GOLD or WHITE) or GRAY, 38)
+    end
+    screen.write("name", PANEL.left + MARGIN, TOP + 20, (say(mod.title) .. (list and " - " .. say(list.item.title) .. "  " .. list.at .. " / " .. #list.item.rows or page and " - " .. say(page.title) or (mod.version and "  v" .. mod.version or "") .. (mod.author and "  by " .. mod.author or ""))):gsub("%s*[\r\n]+%s*", " "), 14, WHITE, PANEL.name)
+    if list then draw_list(); return end
+    for _, name in ipairs { "^row%d", "^slide %a+ amount$", "^amount$", "^note$", "^key6$", "^action6$" } do screen.remove(name) end
+    first = top(at, #items, PANEL.rows)
+    for row = 1, PANEL.rows do
+        local item = items[first + row - 1]
+        local mine = item and pane == "items" and first + row - 1 == at
+        local y, color = PANEL.first + (row - 1) * PANEL.step, mine and GOLD or item and not usable(chosen, item) and DIM or WHITE
+        local empty = row == 1 and #items == 0 and (mod.broken and T.broken or T.nothing) or ""
+        local head = item and item.type == "header"
+        if head and color == WHITE then color = screen.KEY end
+        if head then screen.box("head " .. row, PANEL.left + MARGIN, y + 25, PANEL.width - 2 * MARGIN, 1, screen.LINE) else screen.remove("^head " .. row .. "$") end
+        screen.write("item" .. row, PANEL.left + MARGIN, y, head and say(item.title) or item and (mine and "> " or "   ") .. say(item.title) or empty, TEXT_SIZE, color, PANEL.title)
+        local x, toggle = PANEL.left + PANEL.value, item and item.type == "toggle"
+        if item and item.type == "number" then item.bar = slides(item) end
+        if item and item.bar then draw_slider(row, y, item, value_of(chosen, item), not item.no_default and item.default or nil, color)
+        else screen.remove("^slide %a+ " .. row .. "$") end
+        if toggle then draw_check(row, x, y, value_of(chosen, item), color) else screen.remove("^check %a+ " .. row .. "$") end
+        screen.write("value" .. row, x + (toggle and CHECK.text or 0), y, item and shown_value(chosen, item) or "", TEXT_SIZE, color, PANEL.text)
+    end
+    local item = pane == "items" and items[at]
+    local help = screen.wrap(drop and drop.ask and say(drop.ask) or item and say(item.help) or mod.broken and T.why .. mod.broken or "", PANEL.help)
+    local also = item and item.type == "key" and not drop and users(value_of(chosen, item), item)
+    if also then help[2] = T.also:format(also) end
+    for i = 1, 2 do screen.write("help" .. i, PANEL.left + MARGIN, HELP.first + (i - 1) * HELP.step, help[i] or "", 12, not item and mod.broken and screen.RED or WHITE, PANEL.help + 4) end
+    screen.box("line", PANEL.left + MARGIN, HELP.line, PANEL.width - 2 * MARGIN, 1, screen.LINE)
+    local lines = {}
+    for _, line in ipairs(T[(pad and "pad_" or "") .. (capture and (capture.needed and "needed" or "capture") or drop and "drop" or pane)]) do
+        local fits = line[3] == nil or line[3] == "reset" and can_reset(item)
+            or line[3] == "main" and not page or line[3] == "page" and page ~= nil
+            or line[3] == "change" and (item.type == "toggle" or item.type == "number" or item.type == "choice")
+        if fits then lines[#lines + 1] = line[3] == "change" and item.bar and not pad and { line[1] .. T.drag, line[2] } or line end
+    end
+    draw_keys(lines, HELP.keys, 5)
+    if drop then draw_drop() else screen.remove("^drop") end
+end
+
+local function translate()
+    local ok, now = pcall(smtvv.system_data.GetL10NName)
+    now = ok and tostring(now) or "ja"
+    if now == "" or now == "None" then now = "ja" end
+    if now ~= language then screen.forget_font() end
+    language = now
+end
+
+local function close()
+    if not open then return end
+    open, drop, flash, capture, list, drag = false, nil, nil, nil, nil, nil
+    -- if one of them fails, still give back the rest
+    try("clear", screen.clear)
+    try("covers", covers.show)
+    try("resume", game.resume)
+end
+
+save.loaded.on(function()
+    if open then close() end
+    values, spots = {}, {}
+    for id, own in pairs(save.get("values") or {}) do
+        values[id] = {}
+        for name, value in pairs(own) do values[id][name] = value end
+    end
+    for _, id in ipairs(order) do tell_all(id) end
+end)
+
+---------------------------------------------------------------- controls
+
+local held = {}                     -- keys held down { [name] = seconds until it works again }
+local lasting = {}                  -- how long they have been held { [name] = seconds }
+local long                          -- how long D-pad Right has been held, in seconds. nil if it is not, or has worked already
+local told                          -- the last reason for not opening that was noted
+local was_stopped = true            -- whether the controls of the game were stopped in the frame before
+local leaving                       -- the item whose own screen comes next. This one closes when the key is let go
+local pending                       -- the own screen to open after closing { mod, item }
+local game_pad                      -- whether the game thinks that a gamepad was used last
+local started = false
+
+-- When a button or Reset All is chosen.
+local function press(item)
+    if item.type == "reset" then reset_all(chosen) else queue[#queue + 1] = { "pressed", chosen, item.name, pad } end
+    flash = { item = item, text = item.type == "reset" and T.done or T.pressed, left = 1 }
+end
+
+local function use(item)
+    if item.type == "screen" then leaving = item
+    elseif item.type == "page" then page, at = item, 1
+    elseif item.type == "back" then leave_page()
+    elseif item.type == "key" then capture = item
+    elseif item.type == "list" then open_list(item)
+    elseif item.type == "choice" then
+        drop = { item = item, choices = item.choices, at = possible(item, value_of(chosen, item)),
+                 pick = function(index) set_value(chosen, item, item.choices[index].value) end }
+    elseif item.confirm then        -- "Cancel" is selected at first
+        drop = { item = item, choices = { { title = T.cancel }, { title = item.title } }, at = 1, ask = item.confirm,
+                 pick = function(index) if index == 2 then press(item) end end }
+    elseif item.type == "button" then press(item)
+    elseif item.type ~= "number" then change(chosen, item, 1) end
+end
+
+-- Choosing in a long list, which stays open.
+-- If the mod keeps the value, tell it even for the same row (for uses such as calling something once more).
+local function pick_row()
+    local item, row = list.item, list.item.rows[list.at]
+    if item.own and item.value == row.value then queue[#queue + 1] = { "changed", chosen, item.name, row.value }
+    else set_value(chosen, item, row.value) end
+end
+
+-- Moves to the start of the next group or of the one before.
+local function jump(step)
+    local rows, i = list.item.rows, list.at
+    local function same(a, b) return say(rows[a].group) == say(rows[b].group) end
+    for _ = 1, #rows do
+        i = (i - 1 + step) % #rows + 1
+        if not same(i, list.at) then break end
+    end
+    if step < 0 then while i > 1 and same(i - 1, i) do i = i - 1 end end
+    list.at = i
+end
+
+local function set_amount(new)
+    local row = list.item.rows[list.at]
+    if new == row.amount then return end
+    row.amount = new
+    queue[#queue + 1] = { "adjusted", chosen, list.item.name, row.value, new }
+end
+
+local function adjust(step) set_amount(stepped(list.item.amount, list.item.rows[list.at].amount, step)) end
+
+-- How many steps a held key moves at once. More than one only after a second, and only in a range of many steps.
+local function pace(rule, name)
+    if (lasting[name] or 0) < 1 then return 1 end
+    return math.max(1, math.ceil((rule.max - rule.min) / rule.step / 40))
+end
+
+-- The number that the mouse holds, and a function that sets it. nil if it is gone, for example because its mod registered again.
+local function dragged()
+    if drag.row ~= nil then
+        local row = list and list.item.name == drag.name and list.item.rows[list.at]
+        if not row or row.value ~= drag.row or not amount_slides() then return nil end
+        return list.item.amount, row.amount, set_amount
+    end
+    local item = not list and not drop and pane == "items" and shown()[at]
+    if not item or item.name ~= drag.name or item.type ~= "number" or not slides(item) then return nil end
+    return item, value_of(chosen, item), function(new) set_value(chosen, item, new) end
+end
+
+-- When the mouse button goes down on a slider. The knob does not jump if it is taken beside its middle; elsewhere on the bar it comes to the mouse.
+local function grab(x, name, row)
+    local part = slider_part(x)
+    if not part then return false end
+    drag = { name = name, row = row, grip = 0, step = part ~= "bar" and part or nil }
+    local rule, now, set = dragged()
+    if not rule then drag = nil; return false end
+    if drag.step then set(stepped(rule, now, drag.step)); return true end
+    local off = x - SLIDER.left - part_of(rule, now) * SLIDER.width
+    if math.abs(off) <= SLIDER.knob then drag.grip = off else set(number_on(rule, (x - SLIDER.left) / SLIDER.width)) end
+    return true
+end
+
+-- When the awaited key comes. Asks first if something else uses it.
+local function assign(key)
+    local item = capture
+    capture = nil
+    local others = key ~= value_of(chosen, item) and users(key, item)
+    if not others then set_value(chosen, item, key); return end
+    drop = { item = item, choices = { { title = T.cancel }, { title = T.anyway } }, at = 1, ask = T.taken:format(keymap.show(key), others),
+             pick = function(index) if index == 2 then set_value(chosen, item, key) end end }
+end
+
+-- Tells the mods whose key was pressed on the field. free: the controls of the game are not stopped.
+local function watch_keys(player, free)
+    local asked, busy = {}, nil
+    for _, id in ipairs(order) do
+        for _, item in ipairs(mods[id].all) do
+            local key = item.type == "key" and value_of(id, item) or ""
+            if key ~= "" and not item.needed and active(id, item) then
+                if asked[key] == nil then asked[key] = unreal.object.call(player, "WasInputKeyJustPressed", key) and true or false end
+                if asked[key] then
+                    if busy == nil then busy = not free or game.busy(player) ~= nil or game.restoring() end
+                    if not busy then queue[#queue + 1] = { "pressed", id, item.name, false } end
+                end
+            end
+        end
+    end
+end
+
+local function pick()
+    local now = drop
+    drop = nil
+    now.pick(now.at)
+end
+
+local function click(player)
+    local x, y = screen.mouse(player)
+    if not x then return false end
+    local function row(area)
+        local line = math.floor((y - area.first) / area.step) + 1
+        return x >= area.left and x <= area.left + area.width and line >= 1 and line <= area.rows and line
+    end
+    if drop then                    -- a click outside only closes it and changes nothing
+        local area = drop_place()
+        local inside = x >= area.left and x <= area.left + area.width and y >= area.y and y <= area.y + area.height
+        if not inside then drop = nil; return true end
+        local line = row(area)
+        if not line then return false end
+        drop.at = area.from + line - 1
+        pick()
+        return true
+    end
+    if list then
+        local line = x < PANEL.left + PANEL.width and row { left = PANEL.left, width = PANEL.width, first = ROWS.first, step = ROWS.step, rows = ROWS.rows }
+        local index = line and top(list.at, #list.item.rows, ROWS.rows) + line - 1
+        if index and list.item.rows[index] then list.at = index; pick_row(); return true end
+        if y >= ROWS.amount and y <= ROWS.amount + ROWS.step and amount_slides() then return grab(x, list.item.name, list.item.rows[list.at].value) end
+    end
+    local line = not narrow and row(LIST)
+    if line then
+        local id = order[top(place(chosen), #order, LIST.rows) + line - 1]
+        if not id then return false end
+        if id ~= chosen then at = 1 end
+        list = nil
+        chosen, pane = id, "items"
+        return true
+    end
+    if list then return false end
+    line = row(PANEL)
+    local items = shown()
+    local index = line and top(at, #items, PANEL.rows) + line - 1
+    local item = index and items[index]
+    if not item or not selectable(chosen, item) then return false end
+    pane, at = "items", index
+    local value = x - PANEL.left - PANEL.value
+    if value >= 0 and item.type == "number" and slides(item) then grab(x, item.name)      -- on the number itself, only selects
+    elseif value >= 0 and item.type == "number" then     -- less on the left part of the value, more on the right part
+        change(chosen, item, value < screen.width(shown_value(chosen, item), TEXT_SIZE) / 2 and -1 or 1)
+    else use(item) end
+    return true
+end
+
+local seen = { "", "", "" }         -- what was told last { mod, item, page }
+local function tell_view()
+    local mod = open and mods[chosen]
+    local item = mod and pane == "items" and shown()[at]
+    local id, name, sheet = mod and chosen or "", item and item.name or "", mod and page and page.name or ""
+    if id == seen[1] and name == seen[2] and sheet == seen[3] then return end
+    seen = { id, name, sheet }
+    queue[#queue + 1] = { "viewing", id, name, sheet }
+end
+
+local function back()
+    if drop then drop = nil elseif list then list = nil elseif page then leave_page() elseif pane == "items" then pane = "mods" else close() end
+end
+
+infinifusion.tick.on(function(frame)
+    game.check(frame.seconds)
+    if not open then covers.check(frame.seconds) end
+    tell_view()
+    local now = queue
+    queue = {}
+    for _, item in ipairs(now) do
+        try("telling " .. item[2], function() infinifusion.mod(ME)[item[1]](table.unpack(item, 2, math.max(4, #item))) end)
+    end
+
+    local player = unreal.gameplay_statics.GetPlayerController(0)
+    if open and player ~= game.stopped() then close() end       -- another map
+    if not player then was_stopped, pending = true, nil; return end
+    KEYS.menu[1] = value_of(ME, OPEN)
+    if not started then
+        started = true
+        game.recover(player)
+        if game.on_field() then covers.recover() end
+    end
+
+    local function any(name, state)
+        for _, key in ipairs(KEYS[name]) do
+            if unreal.object.call(player, state, key) then
+                pad = key:find("^Gamepad") ~= nil
+                return true
+            end
+        end
+        return false
+    end
+    local function pressed(name) return any(name, "WasInputKeyJustPressed") end
+    local function repeating(name)  -- when held, repeats after 0.4 seconds. A little faster in a long list
+        if pressed(name) then held[name], lasting[name] = 0.4, 0; return true end
+        if not held[name] then return false end
+        if not any(name, "IsInputKeyDown") then held[name] = nil; return false end
+        held[name], lasting[name] = held[name] - frame.seconds, lasting[name] + frame.seconds
+        if held[name] > 0 then return false end
+        held[name] = list and 0.05 or 0.08
+        return true
+    end
+
+    -- To an own screen: let the other mod open it once the buttons of the game are fully back (so that not both stop them at once)
+    if pending then
+        was_stopped = true
+        if game.restoring() then return end
+        if game.on_field() then queue[#queue + 1] = { "open_screen", pending[1], pending[2], pad, value_of(ME, OPEN), keymap.show(value_of(ME, OPEN)) } end
+        pending = nil
+        return
+    end
+
+    if not open then
+        -- looks at the frame before too, so that F8 closing the screen of another mod does not open this one
+        local stopped = game.is_stopped(player)
+        local free = not stopped and not was_stopped
+        was_stopped = stopped
+        watch_keys(player, free)
+        local wanted = pressed("menu")
+        if pressed("pad_menu") then long = 0
+        elseif long and not any("pad_menu", "IsInputKeyDown") then long = nil
+        elseif long then long = long + frame.seconds end
+        if not wanted and not long then return end
+        local why = not free and "buttons" or game.busy(player) or game.restoring() and "the buttons are coming back"
+        if why then
+            if why ~= told then infinifusion.log("not opened: " .. why); told = why end
+            long = nil
+            return
+        end
+        if not wanted and long < value_of(ME, LONG) then return end
+        long, told = nil, nil
+        translate()
+        open, held, leaving, game_pad, dirty = true, {}, nil, nil, false
+        chosen, pane, at, page = order[1], "mods", 1, nil      -- always starts at the top of the list on the left
+        game.stop(player)
+        covers.hide()
+        draw()
+        return
+    end
+
+    was_stopped = true
+    if not game.on_field() then close(); return end
+    game.keep_stopped(player)
+    covers.keep_hidden(frame.seconds)
+
+    if leaving then
+        if any("use", "IsInputKeyDown") or any("click", "IsInputKeyDown") then return end
+        pending, leaving = { chosen, leaving.name }, nil
+        close()
+        return
+    end
+    -- if the same key changes the numbers of a long list, the numbers come first
+    local taken = capture and capture.needed or list and list.item.amount and (KEYS.menu[1] == "F9" or KEYS.menu[1] == "F10")
+    if pressed("menu") and not taken then close(); return end
+
+    local was = pad
+    local ok, uses = pcall(smtvv.pad.CheckGamePadUI)
+    if ok and uses ~= game_pad then
+        if game_pad ~= nil then pad = uses end
+        game_pad = uses
+    end
+
+    if flash then
+        flash.left = flash.left - frame.seconds
+        if flash.left <= 0 then flash, dirty = nil, true end
+    end
+    settle()
+    if capture then
+        if any("pad_back", "WasInputKeyJustReleased") or pressed("back") or pressed("click") then capture, dirty = nil, true
+        elseif any("escape", "WasInputKeyJustReleased") or not capture.needed and pressed("none") then
+            if capture.needed then capture = nil else assign("") end
+            dirty = true
+        else
+            local key = keymap.pressed(player)
+            if key and possible(capture, key) then assign(key); dirty, pad = true, false end
+        end
+        if dirty or pad ~= was then dirty = false; draw() end
+        return
+    end
+    if drag then                    -- until the mouse button is let go, only the slider moves
+        local rule, now, set = dragged()
+        local x = rule and any("click", "IsInputKeyDown") and screen.mouse(player)
+        if x and not drag.step then
+            set(number_on(rule, (x - drag.grip - SLIDER.left) / SLIDER.width))
+        elseif x and repeating("click") then
+            if slider_part(x) == drag.step then set(stepped(rule, now, drag.step * pace(rule, "click"))) end
+        end
+        if x then draw(); return end
+        drag, dirty = nil, true
+    end
+    -- Esc also opens the game's menu, so like B on the gamepad it works when let go
+    if any("escape", "WasInputKeyJustReleased") then
+        if drop then drop = nil elseif list then list = nil elseif page then leave_page() else close(); return end
+        dirty = true
+    end
+    local items, moved = shown(), true
+    local step = repeating("down") and 1 or repeating("up") and -1
+    -- closing when pressed would let the same press reach the game, so on the gamepad it works when let go
+    if any("pad_back", "WasInputKeyJustReleased") or pressed("back") then back()
+    elseif pressed("click") then
+        moved = click(player)
+        if drag then held.click, lasting.click = 0.4, 0 end      -- an arrow repeats while held
+    elseif step then
+        if drop then drop.at = (drop.at - 1 + step) % #drop.choices + 1
+        elseif list then list.at = (list.at - 1 + step) % #list.item.rows + 1
+        elseif pane == "items" then
+            repeat at = (at - 1 + step) % #items + 1 until selectable(chosen, items[at])     -- this ends, because without a selectable item the list on the left is in use
+        else chosen, at = order[(place(chosen) - 1 + step) % #order + 1], 1 end
+    elseif drop then
+        if pressed("use") then pick() else moved = false end
+    elseif list then
+        if pressed("use") then pick_row()
+        elseif pressed("reset") then reset(chosen, list.item)
+        elseif list.item.grouped and repeating("right") then jump(1)
+        elseif list.item.grouped and repeating("left") then jump(-1)
+        elseif list.item.amount and repeating("bigger") then adjust(pace(list.item.amount, "bigger"))
+        elseif list.item.amount and repeating("smaller") then adjust(-pace(list.item.amount, "smaller"))
+        else moved = false end
+    elseif pane == "mods" then
+        if pressed("use") or pressed("right") then pane = "items" else moved = false end
+    elseif pressed("use") then use(items[at])
+    elseif pressed("reset") then reset(chosen, items[at])
+    elseif repeating("right") then change(chosen, items[at], items[at].type == "number" and pace(items[at], "right") or 1)
+    elseif repeating("left") then change(chosen, items[at], items[at].type == "number" and -pace(items[at], "left") or -1)
+    else moved = false end
+    if open and (moved or dirty or pad ~= was) then dirty = false; draw() end
+end)

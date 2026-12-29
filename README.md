@@ -1,0 +1,80 @@
+# Yayoi MCM
+
+An in-game settings menu for *Shin Megami Tensei V: Vengeance* mods. All mods that support it show up on one screen.
+
+I made this for my own mods, but feel free to use it in yours. [Any Demon Navi](https://github.com/makiyayoi/any-demon-navi), [Demon Followers](https://github.com/makiyayoi/demon-followers) and [Field Free Camera](https://github.com/makiyayoi/field-free-camera) all need it.
+
+This is a fan-made mod and has nothing to do with the makers of the game.
+
+## Features
+
+- Works with keyboard, mouse and gamepad
+- Switches, sliders, choices, long lists, buttons and key settings
+- Warns you when two mods, or a mod and the game, use the same key
+- Settings are saved in your save data
+
+## Requirements
+
+- Shin Megami Tensei V: Vengeance (Steam, version 1.0.3a)
+- [Infinifusion](https://github.com/mugenrei/infinifusion/releases) (tested with 2026.0453)
+
+## Installation
+
+1. Install [Infinifusion](https://github.com/mugenrei/infinifusion/releases) (see its own instructions)
+2. Put the `yayoi-mcm` folder into `Project\Content\Paks\~mods\Infinifusion` in the game folder
+3. Restart the game
+
+Press F8 on the field (Da'at). If the menu opens, it's working.
+
+## How to use
+
+1. On the field, press F8 or hold D-pad Right
+2. Select a mod on the left, then change its settings on the right
+3. Save your game to keep the changes
+
+The menu only lists mods that support it. You can change the F8 key in **MCM Settings**.
+
+### Controls
+
+| | Keyboard and mouse | Gamepad (Xbox names) |
+|---|---|---|
+| Move | Up / Down, wheel | D-pad Up / Down |
+| Go to the settings | Enter, Right, click | A, Right |
+| Change a value | Left / Right (hold to go faster), drag the knob, click `<` or `>` | D-pad Left / Right |
+| Turn on or off, open, choose | Enter, click | A |
+| Back | Backspace, Esc | B |
+| Next group in a long list | Left / Right | D-pad Left / Right |
+| Change the number of a row in a long list | F9 / F10 | LB / RB |
+| Reset the selected item | R | X |
+| Close | F8, or Esc in the settings or the list | B in the list |
+
+To set a key, press Enter on the item and then the key. Esc removes the key, Backspace cancels.
+
+## Updating
+
+Close the game, delete the old `yayoi-mcm` folder and put the new one there. Your settings are in your save data, so you won't lose them.
+
+## Uninstalling
+
+Close the game and delete the `yayoi-mcm` folder from `Project\Content\Paks\~mods\Infinifusion`. Mods that need Yayoi MCM won't start without it. If you use Any Demon Navi, follow the uninstall steps in its readme first.
+
+## Good to know
+
+- **Reset All** puts all settings of that mod back to their defaults. If a mod is off by default, this turns it off
+- You can't change dimmed items until you turn on the item they depend on, such as **Enabled**
+- If a mod's name is red, its settings couldn't be added. Select it to see why, and let the author of that mod know
+- `(shared)` next to a key means something else uses it too
+- The menu opens only on the field, not in menus or conversations
+- The game takes no input while the menu is open, but it isn't paused: enemies still move
+
+## For mod authors
+
+- How to use the menu in your mod: [docs/API.md](docs/API.md)
+- What stays the same in later versions: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)
+- A template to start from: [template/](template/) (MIT)
+
+## License
+
+[GPL-3.0-only](LICENSE). The folders `template/` and `sample/` are MIT. Copyright (c) 2026 makiyayoi
+
+The game and everything in it belong to their owners.

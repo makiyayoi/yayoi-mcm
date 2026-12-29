@@ -1,0 +1,6 @@
+{
+  "id": "author.my-mod",
+  "name": "My Mod",
+  "version": "1.0.0",
+  "needs": { "makiyayoi.yayoi-mcm": "1.0.0" }
+}
