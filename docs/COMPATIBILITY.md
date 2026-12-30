@@ -9,3 +9,5 @@ From 1.0.0 on, versions work like this: in `1.2.3`, 1 is the way you write your 
 - Unknown field names are reported in the log and are never an error
 - To use a newer feature, name the version that brought it in `needs`
 - `tools/compat/` has mods written in every earlier way, and the tests run all of them
+- `tools/released/` has, for every released version, mods written for it, what a player does with them, and what that version did. The tests do the same with the new version and show every difference.
+  The settings of Any Demon Navi, Demon Followers and Field Free Camera are in there too. Those files are never edited, a new release only adds a folder
