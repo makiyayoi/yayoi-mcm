@@ -1,0 +1,248 @@
+"""The tests of the radial menu. tools/test.py runs them too. Alone: python tools/radial.py"""
+import sys
+import tempfile
+from pathlib import Path
+
+from model import RIGHT, ROOT, Game
+
+MOD = "author.round"
+MAIN = """
+_G.SEEN = {}
+local menu = infinifusion.mod("makiyayoi.yayoi-mcm")
+for _, name in ipairs { "changed", "pressed", "open_screen" } do
+    menu[name].on("post", function(call)
+        if call.arguments[1] == "author.round" then local SEEN = _G.SEEN; SEEN[#SEEN + 1] = name .. " " .. call.arguments[2] .. " " .. tostring(call.arguments[3]) .. (STOP and " stopped" or "") end
+    end)
+end
+local done
+infinifusion.tick.on(function()
+    if done then return end
+    done = true
+    menu.register("author.round", { title = "Round Mod", items = {
+        { name = "enabled", type = "toggle", title = "Enabled", default = false },
+        { name = "form", type = "choice", title = "Formation", default = "a", choices = { { value = "a", title = "Fan" }, { value = "b", title = "Line" } }, enabled_by = "enabled" },
+        { name = "go", type = "button", title = "Go", radial = "Start Now" },
+        { name = "ask", type = "button", title = "Forget", confirm = true },
+        { name = "call", type = "key", title = "Call Key", default = "F7" },
+        { name = "own", type = "screen", title = "Own Screen" },
+        { name = "pick", type = "list", title = "Demon", default = "", rows = { "one", "two" } },
+        { name = "more", type = "page", title = "More" },
+        { name = "deep", type = "toggle", title = "Deep", default = false, page = "more" },
+        { name = "secret", type = "button", title = "Secret", radial = false },
+        { name = "size", type = "number", title = "Size", default = 1, min = 1, max = 5 },
+    } })
+end)
+"""
+A, B = "Gamepad_FaceButton_Bottom", "Gamepad_FaceButton_Right"
+ME = "makiyayoi.yayoi-mcm"
+
+
+def game(places=None, **about):
+    """A game with one mod, and { place: name of its item } in the radial menu."""
+    g = Game()
+    for name, value in about.items():
+        setattr(g.g, name, value)
+    g.start(ROOT / "build" / "yayoi-mcm")
+    with tempfile.TemporaryDirectory() as folder:
+        folder = Path(folder)
+        (folder / "main.lua").write_text(MAIN, encoding="utf-8")
+        (folder / "mod.json").write_text('{"id": "%s", "needs": {"%s": "1.0.0"}}' % (MOD, ME), encoding="utf-8")
+        g.start(folder)
+        g.wait()
+    own = {f"radial_{i}": v if v in ("none", "menu") else f"{MOD}/{v}" if "/" not in v else v for i, v in (places or {}).items() if isinstance(i, int)}
+    if places and "key" in places:
+        own["radial_key"] = places["key"]
+    g.g.load_state(g.lua.table_from({ME: g.lua.table_from({"values": g.lua.table_from({ME: g.lua.table_from(own)})})}))
+    g.wait()
+    g.lua.execute("SEEN = {}")
+    return g
+
+
+def stick(g, x=0, y=0, side="Left"):
+    g.g.STICK = g.lua.table_from({f"Gamepad_{side}X": x, f"Gamepad_{side}Y": y})
+    g.tick(dt=0.05)
+
+
+def seen(g):
+    return list(g.g.SEEN.values())
+
+
+def wedges(g):
+    return [p for p in g.g.parts().values() if p.width == 608]
+
+
+def check():
+    g = game()
+    g.hold_right()
+    yield "Radial: with nothing added, holding D-pad Right opens the settings as before", "MCM Settings" in g.text and "> Round Mod" in g.text
+    g.press("F8")
+    g.wait()
+
+    g = game({2: "go", 3: "enabled", 5: "form"})
+    g.hold_right()
+    g.wait()
+    yield "Radial: it opens and the controls of the game stop", "Yayoi\nMCM" in g.text or "Yayoi MCM" in g.text and "MCM Settings" not in g.text and g.g.STOP and g.g.ROWS == 0
+    yield "Radial: eight wedges and the middle, all with a picture and in place", len(wedges(g)) == 10 and all(p.picture and p.x == 0 and p.y == 0 for p in wedges(g)) and sorted(p.turn for p in wedges(g)) == [0, 0] + [i * 45 for i in range(8)]
+    yield "Radial: 'Enabled' has the name of its mod, and radial gives another text", "Round Mod" in g.text and "Start Now" in g.text and "Enabled" not in g.text
+    yield "Radial: nothing is chosen at first, and the buttons are explained", "A: Select" in g.text and "B: Close" in g.text
+    stick(g, 1)
+    stick(g)
+    golden = [p.turn for p in wedges(g) if p.color["R"] > 0.8]
+    yield "Radial: the stick chooses, and the choice stays when it is let go", golden == [90] and g.text.count("Off") == 2 and "A: Select" not in g.text
+    g.press(A)
+    g.wait(2)
+    yield "Radial: on / off changes at once, the mod is told, and it stays open", seen(g) == ["changed enabled true stopped"] and g.text.count("On") >= 2 and g.g.STOP
+    stick(g, 0, -1, "Right")
+    g.press(A)
+    g.wait(2)
+    yield "Radial: the right stick works too, and a choice goes on to the next", seen(g)[1:] == ["changed form b stopped"] and "Line" in g.text
+    stick(g, -1)
+    g.press(A)
+    g.wait(2)
+    yield "Radial: an empty place does nothing", len(seen(g)) == 2 and g.g.STOP and "A: Select" in g.text
+    g.tick(B, B)
+    held = g.g.STOP
+    g.tick(up=B)
+    g.g.STICK = None
+    g.wait()
+    yield "Radial: B closes it when let go, and everything is given back", held and g.text == "" and g.free and not wedges(g)
+
+    g = game({2: "go", 5: "form"})
+    g.hold_right()
+    stick(g, 0, -1)
+    g.press(A)
+    g.wait(2)
+    yield "Radial: an item whose toggle is off cannot be used", seen(g) == [] and g.g.STOP
+    stick(g, 0.7, 0.7)
+    g.tick(A, A)
+    for _ in range(4):
+        g.tick(hold=A)
+    waits = g.g.STOP and seen(g) == []
+    g.wait(5)
+    yield "Radial: a button closes it once A is let go, and is told when the controls are back", waits and seen(g) == ["pressed go true"] and g.free and g.text == ""
+
+    for name, event in (("call", "pressed call true"), ("own", "open_screen own true")):
+        g = game({3: name})
+        g.hold_right()
+        stick(g, 1)
+        g.press(A)
+        g.wait(5)
+        yield f"Radial: a {'key' if name == 'call' else 'screen'} item works like its own key or row", seen(g) == [event] and g.free
+    for name, text in (("pick", "Round Mod - Demon  1 / 2"), ("more", "Round Mod - More"), ("ask", "Are you sure?")):
+        g = game({3: name})
+        g.hold_right()
+        stick(g, 1)
+        g.press(A)
+        g.wait(3)
+        good = text in g.text and g.g.STOP and g.g.ROWS == 0 and g.g.MOUSE == 1 and g.covers == {"Hidden"} and seen(g) == [] and not wedges(g)
+        g.press("F8")
+        g.wait()
+        yield f"Radial: '{name}' opens the settings right there", good and g.free
+    g = game({3: "deep"})
+    g.hold_right()
+    stick(g, 0, 1)
+    g.press(A)
+    g.wait(3)
+    good = "MCM Settings" in g.text and "> Round Mod" in g.text
+    g.press("F8")
+    g.wait()
+    yield "Radial: Yayoi MCM opens the settings from the start", good and g.free
+
+    g = game({i: "go" for i in range(1, 9)})
+    g.hold_right()
+    g.wait()
+    yield "Radial: the settings can always be reached, even if every place is taken", "MCM" in g.text and g.text.count("Start Now") == 7
+    g = game({1: "enabled", 2: "go"})
+    g.hold_right()
+    stick(g, 1)
+    g.wait()
+    yield "Radial: Yayoi MCM takes the first free place if it is nowhere", g.text.count("MCM") == 2 and g.text.count("Start Now") == 1
+    g = game({2: "gone.mod/item"})
+    g.hold_right()
+    kept = g.g.save_state()[ME]["values"][ME]["radial_2"]
+    yield "Radial: an item of a mod that is not there counts as empty, and is kept in the save", "MCM Settings" in g.text and kept == "gone.mod/item"
+
+    g = game({3: "go", "key": "P"})
+    g.press("P")
+    g.wait()
+    opened = "Click: Select" in g.text and "Esc: Close" in g.text
+    g.g.MX, g.g.MY = 960 + 200, 540
+    g.tick()
+    pointed = g.text.count("Start Now") == 2
+    g.press("LeftMouseButton")
+    g.wait(5)
+    yield "Radial: its key opens it, the mouse points and a click chooses", opened and pointed and seen(g) == ["pressed go false"] and g.free
+    g.press("P")
+    g.g.MX, g.g.MY = 960, 540
+    g.press("LeftMouseButton")
+    g.wait()
+    yield "Radial: a click in the middle closes it", g.text == "" and g.free and len(seen(g)) == 1
+    g.press("P", "P")
+    g.wait()
+    yield "Radial: its key closes it too", g.text == "" and g.free
+    g.press("P")
+    g.press("Escape")
+    g.wait()
+    yield "Radial: and Esc", g.text == "" and g.free
+    g.press("P")
+    g.press("F8")
+    g.wait()
+    good = "MCM Settings" in g.text
+    g.press("F8")
+    g.wait()
+    yield "Radial: F8 goes on to the settings", good and g.free
+    g.press("P")
+    g.g.BATTLE = True
+    g.wait()
+    yield "Radial: a battle closes it", g.text == "" and g.free
+    g.g.BATTLE = False
+    g.wait()
+    g.press("P")
+    g.g.load_state(g.g.save_state())
+    g.wait()
+    yield "Radial: loading closes it", g.text == "" and g.free
+    g.g.CAMP = True
+    g.press("P")
+    g.hold_right()
+    yield "Radial: it does not open during the main menu", g.text == "" and g.free
+    g.g.CAMP = False
+    g.press("P")
+    g.wait()
+    g.g.new_map()
+    g.g.MX = 960 + 200
+    g.wait(5)
+    yield "Radial: it comes back when the window of the field was made anew", len(wedges(g)) == 10 and all(p.picture for p in wedges(g)) and "Start Now" in g.text
+
+    for about in ({"NO_PICTURE": True}, {"NOT_FOUND": True}):
+        g = game({3: "go"}, **about)
+        g.hold_right()
+        g.wait(25)
+        stick(g, 1)
+        g.wait()
+        good = g.text.count("Start Now") == 2 and "plain boxes" in g.log and not wedges(g)
+        g.press(A)
+        g.g.STICK = None
+        g.wait(5)
+        yield f"Radial: without the pictures ({next(iter(about))}) it has plain boxes and works", good and seen(g) == ["pressed go true"] and g.free and not list(g.g.parts().values())
+
+    g = game()                      # the settings: MCM Settings is the last mod, Radial Menu its last page
+    g.press("F8", "Down", "Enter", "Down", "Down", "Down", "Enter")
+    good = "MCM Settings - Radial Menu" in g.text and "Up Right" in g.text
+    g.press("Down", "Down", "Enter")
+    listed = "MCM Settings - Up Right" in g.text and "Round Mod  Start Now" in g.text and "Secret" not in g.text and "Size" not in g.text
+    g.press("Down", "Down", "Down", "Down", "Enter", "BackSpace")
+    yield "Radial: places are filled in MCM Settings", good and listed and g.g.save_state()[ME]["values"][ME]["radial_2"] == f"{MOD}/go"
+    g.press("F8")
+    g.wait()
+    g.hold_right()
+    g.wait()
+    yield "Radial: and it is there the next time", "Start Now" in g.text and "MCM Settings" not in g.text
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    bad = 0
+    for label, fine in check():
+        print(("OK   " if fine else "NG   ") + label)
+        bad += not fine
+    sys.exit(1 if bad else 0)

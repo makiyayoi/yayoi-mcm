@@ -34,6 +34,7 @@ if not unreal then                  -- the game. If the model of any-demon-navi 
                 elseif f == "GetConnectedGamepadType_ForSteam" then return PADKIND
                 elseif f == "WasInputKeyJustPressed" then return a == KEY
                 elseif f == "WasInputKeyJustReleased" then return a == UP
+                elseif f == "GetInputAnalogKeyState" then return (STICK or {})[a] or 0
                 elseif f == "IsInputKeyDown" then return a == HOLD end
                 return false
             end,
@@ -65,7 +66,7 @@ do
                 local own, at = CHANGED[path] or {}, w.d.set["RenderTransform.Translation"]
                 at = own.at or at
                 out[#out + 1] = { text = w.d.set.Text or "", x = w.d.slot.Position.X + at.X, y = w.d.slot.Position.Y + at.Y, seen = own.seen or w.d.set.RenderOpacity,
-                                  class = w.d.class, picture = own.picture or "", width = w.d.slot.Size and w.d.slot.Size.X or 0, height = w.d.slot.Size and w.d.slot.Size.Y or 0 }
+                                  class = w.d.class, picture = own.picture or "", turn = own.turn or 0, color = own.color or w.d.set.ColorAndOpacity, width = w.d.slot.Size and w.d.slot.Size.X or 0, height = w.d.slot.Size and w.d.slot.Size.Y or 0 }
             end
         end
         return out
@@ -107,12 +108,13 @@ do
             for w, own in pairs(inside) do if LIVE[w] then out[#out + 1] = not NOT_FOUND and own or nil else inside[w] = nil end end
             return out
         end
-        if name == "SetRenderTranslation" or name == "SetRenderOpacity" or name == "SetBrushFromTexture" then
+        local field = ({ SetRenderTranslation = "at", SetRenderOpacity = "seen", SetBrushFromTexture = "picture", SetColorAndOpacity = "color", SetRenderTransformAngle = "turn" })[name]
+        if field then
             local there
             for w, own in pairs(inside) do there = there or own == path and LIVE[w] end
             if not there then error("no such object") end
             CHANGED[path] = CHANGED[path] or {}
-            CHANGED[path][name == "SetRenderTranslation" and "at" or name == "SetRenderOpacity" and "seen" or "picture"] = ...
+            CHANGED[path][field] = ...
             return
         end
         if name ~= "GetVisibility" and name ~= "SetVisibility" then return call(path, name, ...) end

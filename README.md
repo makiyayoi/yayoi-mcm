@@ -11,6 +11,7 @@ This is a fan-made mod and has nothing to do with the makers of the game.
 - Works with keyboard, mouse and gamepad
 - Switches, sliders, choices, long lists, buttons and key settings
 - Warns you when two mods, or a mod and the game, use the same key
+- A radial menu for the gamepad: hold one button and pick what you use often, from all mods
 - Settings are saved in your save data
 
 ## Requirements
@@ -28,7 +29,7 @@ Press F8 on the field (Da'at). If the menu opens, it's working.
 
 ## How to use
 
-1. On the field, press F8 or hold D-pad Right
+1. On the field, press F8 or hold D-pad Right (with a [radial menu](#radial-menu), then select Yayoi MCM)
 2. Select a mod on the left, then change its settings on the right
 3. Save your game to keep the changes
 
@@ -49,6 +50,22 @@ The menu only lists mods that support it. You can change the F8 key in **MCM Set
 | Close | F8, or Esc in the settings or the list | B in the list |
 
 To set a key, press Enter on the item and then the key. Esc removes the key, Backspace cancels.
+
+### Radial menu
+
+Hold D-pad Right for a round menu with eight places. At first only Yayoi MCM is in it, so the settings open right away. To add more:
+
+1. Open **MCM Settings** and select **Radial Menu**
+2. Select a direction and choose what goes there, such as the formation of Demon Followers
+
+| | Gamepad (Xbox names) | Keyboard and mouse |
+|---|---|---|
+| Open | Hold D-pad Right | The key you set as **Keyboard Key** (none at first) |
+| Point | Either stick | Mouse or arrow keys |
+| Select | A | Click, Enter |
+| Close | B | Esc, or click the middle |
+
+Switches and choices change right away and the menu stays open. F8 still opens the settings.
 
 ## Updating
 

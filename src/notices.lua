@@ -69,6 +69,8 @@ local function fit(text, size, room)
     return text:sub(1, place - 1) .. "..."
 end
 
+notices.wide, notices.fit = wide, fit      -- for the radial menu too
+
 -- The parts of a notice, placed from its upper right corner.
 local function parts_of(one)
     local out, labels, whole, values = {}, 0, 0, 0

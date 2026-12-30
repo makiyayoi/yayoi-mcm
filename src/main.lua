@@ -5,6 +5,7 @@ local covers = require "covers"     -- hides the game's UI that overlaps and sho
 local keymap = require "keys"       -- the keys that can be assigned
 local screen = require "screen"     -- draws texts and boxes on the screen
 local notices = require "notices"   -- the notices at the upper right of the field
+local wheel = require "wheel"       -- the radial menu
 
 local ME = "makiyayoi.yayoi-mcm"
 local KEYS = {                      -- All but menu and pad_menu work only while the screen is open
@@ -14,7 +15,7 @@ local KEYS = {                      -- All but menu and pad_menu work only while
     none = { "Gamepad_FaceButton_Bottom" },         -- only while waiting for a key: no key (escape on the keyboard)
     up = { "Up", "MouseScrollUp", "Gamepad_DPad_Up" }, down = { "Down", "MouseScrollDown", "Gamepad_DPad_Down" },
     left = { "Left", "Gamepad_DPad_Left" }, right = { "Right", "Gamepad_DPad_Right" },
-    pad_menu = { "Gamepad_DPad_Right" },            -- held to open
+    pad_menu = { "Gamepad_DPad_Right" },            -- held to open the radial menu, or this screen if nothing else is in it
     reset = { "R", "Gamepad_FaceButton_Left" },     -- puts the selected item back to its default
     smaller = { "F9", "Gamepad_LeftShoulder" }, bigger = { "F10", "Gamepad_RightShoulder" },      -- the number of a row in a long list (list)
     pad_back = { "Gamepad_FaceButton_Right" },      -- works when let go
@@ -22,7 +23,7 @@ local KEYS = {                      -- All but menu and pad_menu work only while
 
 -- Headings, values and key hints are English in every language. Only the descriptions of items (help) are translated.
 local T = { title = "Yayoi MCM", on = "On", off = "Off", open = "Open", back = "Back", nothing = "No settings",
-            run = "Run", pressed = "Pressed", done = "Done", sure = "Are you sure?", cancel = "Cancel",
+            run = "Run", pressed = "Pressed", done = "Done", sure = "Are you sure?", cancel = "Cancel", select = "Select", close = "Close",
             reset = "Reset All", old = "Needs Yayoi MCM %s (you have %s)", update = "Please update Yayoi MCM.", broken = "Registration Error", why = "This mod could not add its settings. Tell its author:\n",
             no_key = "None", asking = "Press a key...", shared = "  (shared)", anyway = "Use Anyway", the_game = "the game",
             taken = "%s is already used by: %s", also = "Also used by: %s",
@@ -112,7 +113,7 @@ end
 
 -- The known field names. Others are noted in the log as typing mistakes (not an error).
 local FIELDS = {
-    all = "name type title help page enabled_by disabled_by", mod = "title version author items needs", header = "", toggle = "default value",
+    all = "name type title help page enabled_by disabled_by radial", mod = "title version author items needs", header = "", toggle = "default value",
     number = "default value min max step unit slider", choice = "default value choices", screen = "value", key = "default value", button = "value confirm", page = "preview empty",
     list = "default value rows none start preview group_title reset_title amount note",
 }
@@ -212,9 +213,10 @@ local function read(id, about)
         if not READ[from.type] then bad("type must be toggle, number, choice, list, screen, button, key, header or page") end
         if not is_text(from.title) then bad("needs a title") end
         if from.help ~= nil and not is_text(from.help) then bad("help must be a text") end
+        if from.radial ~= nil and type(from.radial) ~= "boolean" and not is_text(from.radial) then bad("radial must be a text, true or false") end
         check_fields(from, ("%s: item %d (%s)"):format(id, i, from.name or tostring(from.title)), FIELDS.all, FIELDS[from.type])
         if from.name then names[from.name] = true end
-        local item = { name = from.name, type = from.type, title = from.title, help = from.help, default = from.default }
+        local item = { name = from.name, type = from.type, title = from.title, help = from.help, default = from.default, radial = from.radial }
         READ[item.type](item, from, bad)
         item.plain = PLAIN[item.type]
         if item.type == "page" then
@@ -400,14 +402,35 @@ local LONG = { name = "long_press", type = "number", default = 0.5, min = 0.3, m
                help = { ja = "十字キー右を何秒押し続けると、この画面が開くか", en = "How long to hold D-pad Right to open this screen",
                         ko = "십자 키 오른쪽을 몇 초 동안 누르면 이 화면이 열리는지 정합니다",
                         ["zh-Hans"] = "按住十字键右多少秒后打开此画面", ["zh-Hant"] = "按住十字鍵右多少秒後開啟此畫面" } }
+-- The radial menu: a page with its key and its eight places. What can be put there is found out when it is needed (offer_places).
+local PLACES = { "Up", "Up Right", "Right", "Down Right", "Down", "Down Left", "Left", "Up Left" }
+local MENU, NOTHING = "menu", "none"        -- in a place: this screen itself, or nothing. Others are "id of the mod/name of the item"
+local RADIAL = {
+    { name = "radial", type = "page", title = "Radial Menu",
+      help = { ja = "十字キー右の長押しで開く円いメニューに、よく使う操作を置く\n何も足さなければ、長押しでこの画面が開く", en = "Put what you use often into a round menu, opened by holding D-pad Right\nWith nothing added, holding it opens this screen",
+               ko = "십자 키 오른쪽을 길게 눌러 여는 원형 메뉴에 자주 쓰는 조작을 넣습니다\n아무것도 넣지 않으면 길게 눌렀을 때 이 화면이 열립니다",
+               ["zh-Hans"] = "将常用操作放入圆形菜单，长按十字键右打开\n若未添加任何操作，长按则打开此画面", ["zh-Hant"] = "將常用操作放入圓形選單，長按十字鍵右開啟\n若未加入任何操作，長按則開啟此畫面" } },
+    { name = "radial_key", type = "key", default = "", title = "Keyboard Key", page = "radial",
+      help = { ja = "キーボードで円いメニューを開くキー\nマウスの向きで選び、クリックで決定する", en = "The key that opens the round menu on a keyboard\nPoint with the mouse and click",
+               ko = "키보드로 원형 메뉴를 여는 키\n마우스 방향으로 고르고 클릭으로 결정합니다", ["zh-Hans"] = "用键盘打开圆形菜单的按键\n用鼠标方向选择，点击确定", ["zh-Hant"] = "用鍵盤開啟圓形選單的按鍵\n用滑鼠方向選擇，點擊確定" } } }
+for i, title in ipairs(PLACES) do
+    RADIAL[#RADIAL + 1] = { name = "radial_" .. i, type = "list", title = title, page = "radial", default = i == 1 and MENU or NOTHING, group_title = "Mod",
+        rows = { { value = NOTHING, title = "Empty" }, { value = MENU, title = T.title } },
+        help = { ja = "この向きに置く操作\nYayoi MCM をどこにも置かないと、空いた所に出る", en = "What is in this direction\nIf Yayoi MCM is nowhere, it takes a free place",
+                 ko = "이 방향에 넣을 조작\nYayoi MCM을 어디에도 넣지 않으면 빈 곳에 나옵니다", ["zh-Hans"] = "放在此方向的操作\n若未放置 Yayoi MCM，它会出现在空位", ["zh-Hant"] = "放在此方向的操作\n若未放置 Yayoi MCM，它會出現在空位" } }
+end
 add(ME, { title = "MCM Settings", version = "{VERSION}", author = "makiyayoi", items = {
     { name = "open_key", type = "key", default = "F8", title = "Open Key",
       help = { ja = "この画面を開くキー。開いている間に押すと閉じる\nセーブデータごとに覚える", en = "The key that opens this screen, and closes it again\nEach save remembers its own",
                ko = "이 화면을 여는 키. 열려 있을 때 누르면 닫힙니다\n세이브 데이터마다 따로 기억합니다",
                ["zh-Hans"] = "打开此画面的按键，打开时再按则关闭\n每个存档分别记录", ["zh-Hant"] = "開啟此畫面的按鍵，開啟時再按則關閉\n每個存檔分別記錄" } },
-    LONG, NOTIFY } })
+    LONG, NOTIFY, table.unpack(RADIAL) } })
 local OPEN = mods[ME].all[1]
 OPEN.needed = true                  -- without a key the keyboard could not open the screen any more
+local WHEEL_KEY, SPOTS = nil, {}    -- the key of the radial menu, and the items that say what is in its eight places
+for _, item in ipairs(mods[ME].all) do
+    if item.name == "radial_key" then WHEEL_KEY = item elseif item.type == "list" then SPOTS[#SPOTS + 1] = item end
+end
 
 local function try(what, ...)
     local ok, message = pcall(...)
@@ -487,6 +510,51 @@ local function shown_value(id, item)
     return item.bar and number_text(item, now) or "<  " .. number_text(item, now) .. "  >"
 end
 
+---------------------------------------------------------------- what is in the radial menu
+
+local IN_WHEEL = { toggle = true, choice = true, button = true, key = true, list = true, screen = true, page = true }
+
+-- The text of an item there. "Enabled" says nothing without its mod, so that gets the name of the mod.
+local function wheel_title(id, item)
+    if type(item.radial) ~= "boolean" and item.radial ~= nil then return say(item.radial) end
+    local title = say(item.title)
+    return title == "Enabled" and say(mods[id].title) or title
+end
+
+-- Fills the lists of the eight places with the items of all mods that are here now.
+local function offer_places()
+    local rows = { { value = NOTHING, title = "Empty" }, { value = MENU, title = T.title } }
+    for _, id in ipairs(order) do
+        for _, item in ipairs(id ~= ME and mods[id].all or {}) do
+            if IN_WHEEL[item.type] and item.radial ~= false then
+                rows[#rows + 1] = { value = id .. "/" .. item.name, title = wheel_title(id, item), group = say(mods[id].title) }
+            end
+        end
+    end
+    local places = {}
+    for i, row in ipairs(rows) do places[row.value] = i end
+    for _, spot in ipairs(SPOTS) do spot.rows, spot.places, spot.grouped = rows, places, true end
+end
+
+-- What is in the eight places now: { [1..8] = MENU or { id =, item = } or nil }, and whether there is more than this screen itself.
+local function wheel_entries()
+    local out, more, menu, free = {}, false, false, nil
+    for i, spot in ipairs(SPOTS) do
+        local value = value_of(ME, spot)
+        if value == MENU then out[i], menu = MENU, true
+        elseif value ~= NOTHING then
+            for _, id in ipairs(order) do
+                for _, item in ipairs(mods[id].all) do
+                    if item.name and id .. "/" .. item.name == value then out[i], more = { id = id, item = item }, true end
+                end
+            end
+        end
+        if not out[i] then free = free or i end
+    end
+    if not menu then out[free or 1] = MENU end      -- otherwise a gamepad could never get back to the settings
+    return out, more
+end
+
 ---------------------------------------------------------------- the screen
 
 -- 70% of the width and height of the screen (1344 x 756), in the middle. Positions count from the middle of the screen.
@@ -505,6 +573,7 @@ local MARGIN, TEXT_SIZE = 24, 13
 local WHITE, GOLD, GRAY, DIM = screen.WHITE, screen.GOLD, screen.GRAY, screen.DIM
 
 local open = false
+local round                         -- the open radial menu { at = the chosen place or nil, mouse = { x, y }, after = function for when the buttons are let go }, or nil
 local chosen                        -- the selected mod
 local pane = "mods"                 -- what is being controlled: the list on the left "mods", or the settings on the right "items"
 local page                          -- the item of the open page, or nil
@@ -795,7 +864,7 @@ local function show_notices(player, seconds)
     if not value_of(ME, NOTIFY) then notices.clear() end
     ask = ask - seconds
     if notices.any() and ask <= 0 then quiet, ask = not player or game.busy(player) ~= nil, 0.1 end
-    notices.tick(seconds, open or quiet)
+    notices.tick(seconds, open or round ~= nil or quiet)
 end
 
 local function close()
@@ -807,8 +876,16 @@ local function close()
     try("resume", game.resume)
 end
 
+local function close_wheel()
+    if not round then return end
+    round = nil
+    try("clear", wheel.hide)
+    try("resume", game.resume)
+end
+
 save.loaded.on(function()
     if open then close() end
+    close_wheel()
     values, spots = {}, {}
     for id, own in pairs(save.get("values") or {}) do
         values[id] = {}
@@ -825,7 +902,7 @@ local long                          -- how long D-pad Right has been held, in se
 local told                          -- the last reason for not opening that was noted
 local was_stopped = true            -- whether the controls of the game were stopped in the frame before
 local leaving                       -- the item whose own screen comes next. This one closes when the key is let go
-local pending                       -- the own screen to open after closing { mod, item }
+local pending                       -- what to tell after closing { mod, item, event = "open_screen" or "pressed" }
 local game_pad                      -- whether the game thinks that a gamepad was used last
 local started = false
 
@@ -921,9 +998,9 @@ local function assign(key)
              pick = function(index) if index == 2 then set_value(chosen, item, key) end end }
 end
 
--- Tells the mods whose key was pressed on the field. free: the controls of the game are not stopped.
+-- Tells the mods whose key was pressed on the field. free: the controls of the game are not stopped. Gives true if it was the key of the radial menu.
 local function watch_keys(player, free)
-    local asked, busy = {}, nil
+    local asked, busy, round_too = {}, nil, false
     for _, id in ipairs(order) do
         for _, item in ipairs(mods[id].all) do
             local key = item.type == "key" and value_of(id, item) or ""
@@ -931,11 +1008,128 @@ local function watch_keys(player, free)
                 if asked[key] == nil then asked[key] = unreal.object.call(player, "WasInputKeyJustPressed", key) and true or false end
                 if asked[key] then
                     if busy == nil then busy = not free or game.busy(player) ~= nil or game.restoring() end
-                    if not busy then queue[#queue + 1] = { "pressed", id, item.name, false } end
+                    if not busy and item == WHEEL_KEY then round_too = true
+                    elseif not busy then queue[#queue + 1] = { "pressed", id, item.name, false } end
                 end
             end
         end
     end
+    return round_too
+end
+
+---------------------------------------------------------------- opening, and the radial menu
+
+-- Opens this screen. With an item it starts there, and a list, a page or a question is opened too. The controls may be stopped already.
+local function open_menu(player, id, item)
+    translate()
+    offer_places()
+    open, held, leaving, game_pad, dirty = true, {}, nil, nil, false
+    chosen, pane, at, page = order[1], "mods", 1, nil      -- always starts at the top of the list on the left
+    if game.stopped() ~= player then game.stop(player) end
+    covers.hide()
+    if item then
+        chosen, pane, page = id, "items", item.home.type == "page" and item.home or nil
+        at = place_in(shown(), item) or 1
+        if usable(id, item) then use(item) end
+    end
+    draw()
+end
+
+local function show_wheel()
+    local entries = wheel_entries()
+    local seen, middle = {}, {}
+    for i, entry in pairs(entries) do
+        if entry == MENU then seen[i] = { title = T.title }
+        else
+            local id, item = entry.id, entry.item
+            local value = value_of(id, item)
+            if item.type == "toggle" then value = seen_value(id, item) and T.on or T.off
+            elseif item.type == "choice" then value = say(item.choices[possible(item, value)].title)
+            elseif item.type == "list" then value = say(value ~= "" and item.rows[item.places[value]].title or item.none or T.nobody)
+            else value = nil end
+            seen[i] = { title = wheel_title(id, item), value = value, dim = not active(id, item) }
+        end
+    end
+    if round.at and not entries[round.at] then round.at = nil end
+    local now = round.at and entries[round.at]
+    if now then
+        local mod = now ~= MENU and say(mods[now.id].title) or nil
+        middle = { mod ~= seen[round.at].title and mod or nil, seen[round.at].title, seen[round.at].value }
+        if not middle[1] then middle = { nil, middle[2], middle[3] } end
+    else
+        local names = game.button_names()
+        middle = { nil, pad and names.a .. ": " .. T.select or "Click: " .. T.select, pad and names.b .. ": " .. T.close or "Esc: " .. T.close }
+    end
+    wheel.show { entries = seen, at = round.at, middle = middle }
+end
+
+-- Holding D-pad Right, or the key of the radial menu. Opens this screen if there is nothing else in it.
+local function open_wheel(player)
+    translate()
+    offer_places()
+    local _, more = wheel_entries()
+    if not more then open_menu(player); return end
+    round, game_pad, dirty = {}, nil, false
+    game.stop(player)
+    show_wheel()
+end
+
+-- Chooses what is in the direction. On / off and choices change at once and it stays open, the others close it.
+local function choose(player)
+    local entry = round.at and wheel_entries()[round.at]
+    if not entry then return end
+    if entry == MENU then
+        round.after = function() round = nil; wheel.hide(); open_menu(player) end
+        return
+    end
+    local id, item = entry.id, entry.item
+    if not active(id, item) then return end
+    if item.type == "toggle" or item.type == "choice" then change(id, item, 1); dirty = true
+    elseif item.type == "list" or item.type == "page" or item.confirm then
+        round.after = function() round = nil; wheel.hide(); open_menu(player, id, item) end
+    else                            -- told once the buttons of the game are back, as the mod may look whether the player is free
+        round.after = function() close_wheel(); pending = { id, item.name, event = item.type == "screen" and "open_screen" or "pressed" } end
+    end
+end
+
+local STICKS = { { "Gamepad_LeftX", "Gamepad_LeftY" }, { "Gamepad_RightX", "Gamepad_RightY" } }
+local TILT = 0.5                    -- how far a stick must be tilted
+
+local function tick_wheel(player, seconds, any)
+    if not game.on_field() then close_wheel(); return end
+    game.keep_stopped(player)
+    if round.after then
+        if not any("use", "IsInputKeyDown") and not any("click", "IsInputKeyDown") then round.after() else wheel.tick(seconds) end
+        return
+    end
+    if any("pad_back", "WasInputKeyJustReleased") or any("escape", "WasInputKeyJustReleased") then close_wheel(); return end
+    if any("menu", "WasInputKeyJustPressed") then round.at = nil; round.after = function() round = nil; wheel.hide(); open_menu(player) end; return end
+    local key = value_of(ME, WHEEL_KEY)
+    if key ~= "" and unreal.object.call(player, "WasInputKeyJustPressed", key) then close_wheel(); return end
+
+    local was, was_pad = round.at, pad
+    for _, stick in ipairs(STICKS) do
+        local x = tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[1]))) or 0
+        local y = tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[2]))) or 0
+        if x * x + y * y >= TILT * TILT then round.at, pad = wheel.direction(x, -y), true end      -- it stays chosen when the stick is let go
+    end
+    local function down(name) return unreal.object.call(player, "IsInputKeyDown", name) and 1 or 0 end
+    local x, y = down("Right") - down("Left"), down("Down") - down("Up")
+    if x ~= 0 or y ~= 0 then round.at, pad = wheel.direction(x, y), false end
+    local mx, my = screen.mouse(player)
+    local clicked = any("click", "WasInputKeyJustPressed")
+    if mx then
+        local old = round.mouse
+        round.mouse = { mx, my }
+        if clicked or old and math.abs(mx - old[1]) + math.abs(my - old[2]) > 2 then
+            pad = false
+            round.at = mx * mx + my * my > wheel.DISC * wheel.DISC and wheel.direction(mx, my) or nil
+        end
+    end
+    if clicked and not round.at then round.after = close_wheel      -- a click in the middle
+    elseif clicked or any("use", "WasInputKeyJustPressed") then choose(player) end
+    if round.at ~= was or pad ~= was_pad or dirty then dirty = false; show_wheel() end
+    wheel.tick(seconds)
 end
 
 local function pick()
@@ -1018,6 +1212,7 @@ infinifusion.tick.on(function(frame)
     local player = unreal.gameplay_statics.GetPlayerController(0)
     try("notices", show_notices, player, frame.seconds)
     if open and player ~= game.stopped() then close() end       -- another map
+    if round and player ~= game.stopped() then close_wheel() end
     if not player then was_stopped, pending = true, nil; return end
     KEYS.menu[1] = value_of(ME, OPEN)
     if not started then
@@ -1046,11 +1241,16 @@ infinifusion.tick.on(function(frame)
         return true
     end
 
+    if round then was_stopped = true; tick_wheel(player, frame.seconds, any); return end
+
     -- To an own screen: let the other mod open it once the buttons of the game are fully back (so that not both stop them at once)
     if pending then
         was_stopped = true
         if game.restoring() then return end
-        if game.on_field() then queue[#queue + 1] = { "open_screen", pending[1], pending[2], pad, value_of(ME, OPEN), keymap.show(value_of(ME, OPEN)) } end
+        if game.on_field() then
+            if pending.event == "pressed" then queue[#queue + 1] = { "pressed", pending[1], pending[2], pad }
+            else queue[#queue + 1] = { "open_screen", pending[1], pending[2], pad, value_of(ME, OPEN), keymap.show(value_of(ME, OPEN)) } end
+        end
         pending = nil
         return
     end
@@ -1060,11 +1260,12 @@ infinifusion.tick.on(function(frame)
         local stopped = game.is_stopped(player)
         local free = not stopped and not was_stopped
         was_stopped = stopped
-        watch_keys(player, free)
+        local by_key = watch_keys(player, free)
         local wanted = pressed("menu")
         if pressed("pad_menu") then long = 0
         elseif long and not any("pad_menu", "IsInputKeyDown") then long = nil
         elseif long then long = long + frame.seconds end
+        if by_key and not wanted then open_wheel(player); return end
         if not wanted and not long then return end
         local why = not free and "buttons" or game.busy(player) or game.restoring() and "the buttons are coming back"
         if why then
@@ -1074,12 +1275,7 @@ infinifusion.tick.on(function(frame)
         end
         if not wanted and long < value_of(ME, LONG) then return end
         long, told = nil, nil
-        translate()
-        open, held, leaving, game_pad, dirty = true, {}, nil, nil, false
-        chosen, pane, at, page = order[1], "mods", 1, nil      -- always starts at the top of the list on the left
-        game.stop(player)
-        covers.hide()
-        draw()
+        if wanted then open_menu(player) else open_wheel(player) end
         return
     end
 

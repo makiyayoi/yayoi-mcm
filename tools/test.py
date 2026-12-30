@@ -11,6 +11,7 @@ import json
 import re
 import sys
 
+import radial
 import released
 from model import RIGHT, ROOT, Game, row
 
@@ -1810,6 +1811,10 @@ n = notifier(HIDE="notify")            # like 1.0.0
 say(n, KILL)
 say(n, KILL)
 ok("With a menu that has no notices, nothing happens. The log says so once", n.g.TOOK is False and n.log.count("no notice: ") == 1 and "author.notice, 1 items" in n.log)
+
+# the radial menu
+for label, fine in radial.check():
+    ok(label, fine)
 
 # the mods and the results kept from every released version
 for label, fine in released.check(ROOT / "build" / "yayoi-mcm"):

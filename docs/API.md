@@ -227,6 +227,26 @@ A list to choose from, which may have hundreds of rows. Unlike a `choice` it ope
 
 See "Selected Demon" of any-demon-navi (`src/menu.lua`).
 
+## The radial menu
+From 1.1.0. Holding D-pad Right opens a round menu with eight places, once the player has put something there in MCM Settings. There is nothing to call: the items you register can be put there as they are, those of mods for 1.0.0 too.
+
+| type | What choosing it there does |
+|---|---|
+| `toggle`, `choice` | goes on to the next value and sends `changed`, while the round menu stays open |
+| `button`, `key` | closes it, gives the controls back, then sends `pressed` |
+| `screen` | the same with `open_screen` |
+| `list`, `page`, a `button` with `confirm` | opens the settings right there |
+
+```lua
+{ name = "call_key", type = "key", title = "Call Key", default = "F7", radial = "Call Demon" },
+```
+
+- `radial` is an optional text for the round menu, for a `title` that is unclear or long there. About 12 narrow characters fit in a line, and it breaks into two lines at a space. It can be translated. An item with the title `Enabled` shows the name of the mod without it
+- `radial = false` keeps an item out of the round menu
+- `number` and `header` cannot be put there. An item that `enabled_by` or `disabled_by` shuts is dimmed there and does nothing
+- For a `key`, react to `pressed` (`on_press` in `mcm.lua`). If your mod checks the key itself, choosing it in the round menu does nothing
+- 1.0.0 only notes `radial` in the log as unknown, so you do not have to ask for a newer menu
+
 ## Notices
 From 1.1.0. A short notice at the upper right of the field, for a result or something that just happened. The menu places the notices of all mods below each other and takes them away.
 
