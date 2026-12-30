@@ -18,8 +18,11 @@ local LOOK, TRIES = 0.05, 20
 local GOLD, LINE = { R = 0.807, G = 0.604, B = 0.275, A = 0.96 }, { R = 0.624, G = 0.423, B = 0.138, A = 0.7 }
 local DARK, EMPTY = { R = 0.004, G = 0.004, B = 0.003, A = 0.86 }, { R = 0.004, G = 0.004, B = 0.003, A = 0.42 }
 local INK, INK_VALUE, VALUE = { R = 0.014, G = 0.008, B = 0.002, A = 1 }, { R = 0.069, G = 0.036, B = 0.003, A = 1 }, { R = 0.807, G = 0.604, B = 0.275, A = 1 }
+-- An entry that cannot be used now: as faint as an empty place, and gray instead of gold when it is chosen
+local FAINT, CHOSEN, CHOSEN_INK = { R = 0.539, G = 0.539, B = 0.539, A = 0.5 }, { R = 0.266, G = 0.254, B = 0.223, A = 0.75 }, { R = 0.012, G = 0.011, B = 0.009, A = 0.85 }
+local OFF, REASON = { R = 0.397, G = 0.381, B = 0.342, A = 1 }, { R = 1, G = 0.254, B = 0.188, A = 1 }
 
-local shown                         -- what is to be seen { entries = { [1..8] = { title =, value =, dim = } or nil }, at = the chosen one or nil, middle = { three texts } }
+local shown                         -- what is to be seen { entries = { [1..8] = { title =, value =, dim = } or nil }, at = the chosen one or nil, middle = { three texts, dim = the third one says why it cannot be used } }
 local parts                         -- the pictures { name, turn, start, definition, widgets }, nil while closed
 local texts, stamps = {}, {}
 local found, look, tries, painted = false, 0, 0, nil
@@ -139,7 +142,7 @@ local function split(text, size, room, color)
 end
 
 local function write(key, x, y, text, size, color)
-    local stamp = text .. "|" .. size .. "|" .. y .. "|" .. color.R .. "|" .. color.B
+    local stamp = text .. "|" .. size .. "|" .. y .. "|" .. color.R .. "|" .. color.B .. "|" .. color.A
     if stamps[key] == stamp then return end
     local set, font = { Text = text, ["Font.Size"] = size, ColorAndOpacity = { SpecifiedColor = color } }, screen.font()
     if font then set["Font.FontObject"], set["Font.TypefaceFontName"] = font.object, font.face end
@@ -149,9 +152,9 @@ local function write(key, x, y, text, size, color)
     stamps[key] = stamp
 end
 
--- Lines below each other, together in the middle of a place. lines: { { text, size, color }, ... }, at most four.
+-- Lines below each other, together in the middle of a place. lines: { { text, size, color }, ... }, at most five.
 local function lines_at(key, x, y, lines, step)
-    for i = 1, 4 do
+    for i = 1, 5 do
         local line, name = lines[i], key .. " " .. i
         if line then write(name, x, y + (i - (#lines + 1) / 2) * step, line[1], line[2], line[3])
         elseif texts[name] then texts[name]:remove(); texts[name], stamps[name] = nil, nil end
@@ -168,17 +171,23 @@ end
 local function paint()
     for index = 1, 8 do
         local entry, mine = shown.entries[index], shown.at == index
-        if not color(parts[index], entry and (mine and GOLD or DARK) or EMPTY) then return false end
+        local back, title, value = mine and GOLD or DARK, mine and INK or screen.WHITE, mine and INK_VALUE or VALUE
+        if entry and entry.dim then
+            back, title = mine and CHOSEN or EMPTY, mine and CHOSEN_INK or FAINT
+            value = title
+        end
+        if not color(parts[index], entry and back or EMPTY) then return false end
         local x, y = place_of(index)
-        local lines = entry and split(entry.title, SIZE, ROOM, mine and INK or entry.dim and screen.GRAY or screen.WHITE) or {}
-        if entry and entry.value then lines[#lines + 1] = line(entry.value, SMALL, ROOM, mine and INK_VALUE or entry.dim and screen.GRAY or VALUE) end
+        local lines = entry and split(entry.title, SIZE, ROOM, title) or {}
+        if entry and entry.value then lines[#lines + 1] = line(entry.value, SMALL, ROOM, value) end
         lines_at("entry " .. index, x, y, lines, 26)
     end
     if not plain then color(parts[9], DARK); color(parts[10], LINE) end
     local middle, out = shown.middle, {}
     if middle[1] then out[1] = line(middle[1], SMALL, WIDE, VALUE) end
-    for _, title in ipairs(middle[2] and split(middle[2], BIG, WIDE, screen.WHITE) or {}) do out[#out + 1] = title end
-    if middle[3] then out[#out + 1] = line(middle[3], SMALL, WIDE, screen.WHITE) end
+    for _, title in ipairs(middle[2] and split(middle[2], BIG, WIDE, middle.dim and OFF or screen.WHITE) or {}) do out[#out + 1] = title end
+    if middle[3] and middle.dim then for _, reason in ipairs(split(middle[3], SMALL, WIDE, REASON)) do out[#out + 1] = reason end
+    elseif middle[3] then out[#out + 1] = line(middle[3], SMALL, WIDE, screen.WHITE) end
     lines_at("middle", 0, 0, out, 29)
     return true
 end

@@ -46,7 +46,7 @@ local T = { title = "Yayoi MCM", on = "On", off = "Off", open = "Open", back = "
             pad_list = { { "D-pad Up / Down", "Move" }, { "D-pad Left / Right", "Change ", "group" }, { "{a}", "Select" },
                          { "{x}", "Reset to Default", "reset" }, { "{lb} / {rb}", "Smaller / Larger", "amount" }, { "{b}", "Back" } },
             group = "Group", nobody = "None", vacant = "Empty",
-            drag = " / Drag", now = "Current" }
+            drag = " / Drag", requires = "Needs", now = "Current" }
 -- The description of the "Reset All" row that this mod adds.
 local RESET_HELP = { ja = "この MOD の設定を、ページの中も含めて、すべて初期値に戻す", en = "Puts every setting of this mod back to its default, those on its pages too",
                      ko = "이 MOD의 모든 설정을, 페이지 안의 것까지 기본값으로 되돌립니다",
@@ -1039,6 +1039,14 @@ local function open_menu(player, id, item)
     draw()
 end
 
+-- Why an item cannot be used now, such as "Needs Enabled: On", or nil.
+local function reason(id, item)
+    if usable(id, item) then item = item.home end   -- then it is its page
+    if item.type == nil or usable(id, item) then return nil end
+    local closed = shut(id, item)
+    return ("%s %s: %s"):format(T.requires, say((closed and item.disabled_by or item.enabled_by).title), closed and T.off or T.on)
+end
+
 local function show_wheel()
     local entries = wheel_entries()
     local seen, middle = {}, {}
@@ -1051,15 +1059,16 @@ local function show_wheel()
             elseif item.type == "choice" then value = say(item.choices[possible(item, value)].title)
             elseif item.type == "list" then value = say(value ~= "" and item.rows[item.places[value]].title or item.none or T.nobody)
             else value = nil end
-            seen[i] = { title = wheel_title(id, item), value = value, dim = not active(id, item) }
+            seen[i] = { title = wheel_title(id, item), value = value, dim = reason(id, item) }
         end
     end
     if round.at and not entries[round.at] then round.at = nil end
     local now = round.at and entries[round.at]
     if now then
         local mod = now ~= MENU and say(mods[now.id].title) or nil
-        middle = { mod ~= seen[round.at].title and mod or nil, seen[round.at].title, seen[round.at].value }
-        if not middle[1] then middle = { nil, middle[2], middle[3] } end
+        local it = seen[round.at]
+        middle = { mod ~= it.title and mod or nil, it.title, it.dim or it.value, dim = it.dim }
+        if not middle[1] then middle = { nil, middle[2], middle[3], dim = middle.dim } end
     else
         local names = game.button_names()
         middle = { nil, pad and names.a .. ": " .. T.select or "Click: " .. T.select, pad and names.b .. ": " .. T.close or "Esc: " .. T.close }

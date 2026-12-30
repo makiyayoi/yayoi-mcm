@@ -243,7 +243,7 @@ From 1.1.0. Holding D-pad Right opens a round menu with eight places, once the p
 
 - `radial` is an optional text for the round menu, for a `title` that is unclear or long there. About 12 narrow characters fit in a line, and it breaks into two lines at a space. It can be translated. An item with the title `Enabled` shows the name of the mod without it
 - `radial = false` keeps an item out of the round menu
-- `number` and `header` cannot be put there. An item that `enabled_by` or `disabled_by` shuts is dimmed there and does nothing
+- `number` and `header` cannot be put there. An item that `enabled_by` or `disabled_by` shuts is faint there and does nothing. When it is pointed at, the middle says what it needs, such as `Needs Enabled: On`
 - For a `key`, react to `pressed` (`on_press` in `mcm.lua`). If your mod checks the key itself, choosing it in the round menu does nothing
 - 1.0.0 only notes `radial` in the log as unknown, so you do not have to ask for a newer menu
 

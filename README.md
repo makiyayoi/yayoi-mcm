@@ -65,7 +65,7 @@ Hold D-pad Right for a round menu with eight places. At first only Yayoi MCM is 
 | Select | A | Click, Enter |
 | Close | B | Esc, or click the middle |
 
-Switches and choices change right away and the menu stays open. F8 still opens the settings.
+Switches and choices change right away and the menu stays open. An entry that looks faint cannot be used now, point at it to see why. F8 still opens the settings.
 
 ## Updating
 

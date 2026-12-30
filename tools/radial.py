@@ -31,6 +31,10 @@ infinifusion.tick.on(function()
         { name = "deep", type = "toggle", title = "Deep", default = false, page = "more" },
         { name = "secret", type = "button", title = "Secret", radial = false },
         { name = "size", type = "number", title = "Size", default = 1, min = 1, max = 5 },
+        { name = "auto", type = "toggle", title = "Lock On Without Any Key At All", default = true },
+        { name = "next", type = "toggle", title = "Lock Next", default = false, disabled_by = "auto" },
+        { name = "far", type = "page", title = "Far", enabled_by = "enabled" },
+        { name = "inner", type = "toggle", title = "Inner", default = false, page = "far" },
     } })
 end)
 """
@@ -121,6 +125,18 @@ def check():
     g.press(A)
     g.wait(2)
     yield "Radial: an item whose toggle is off cannot be used", seen(g) == [] and g.g.STOP
+    back = {p.turn: p.color for p in wedges(g) if p.turn}
+    yield "Radial: it is gray instead of gold, and the middle says why", "Needs Enabled: On" in g.text and not any(c["R"] > 0.8 for c in back.values()) and back[180]["R"] > 0.2
+    stick(g, 0.7, 0.7)
+    back = {p.turn: p.color for p in wedges(g) if p.turn}
+    yield "Radial: not pointed at, it is as faint as an empty place, without the reason", back[180]["A"] == back[90]["A"] < 0.5 and "Needs" not in g.text and back[45]["R"] > 0.8
+    for name, texts in (("next", ("Needs Lock On", "Without Any Key At All: Off")), ("inner", ("Needs Enabled: On",))):
+        h = game({3: name})
+        h.hold_right()
+        stick(h, 1)
+        h.press(A)
+        h.wait()
+        yield f"Radial: the reason of '{name}' is complete", all(t in h.text.replace("\n", " ") for t in (" ".join(texts),)) and seen(h) == []
     stick(g, 0.7, 0.7)
     g.tick(A, A)
     for _ in range(4):
