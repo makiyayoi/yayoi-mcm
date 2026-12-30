@@ -1677,7 +1677,7 @@ n = notifier()
 say(n, KILL)
 bands = [p for p in n.g.parts().values() if p.picture]
 ok("A notice comes to the upper right, heading and lines from the top, with the fading band", words(n) == ["Defeated", "Lilith", "EXP +31", "Macca", "63", "Plain"] and len(bands) == 2
-   and all(p.x == 0 and p.width == 460 for p in bands) and min(p.y for p in bands) == 232 and all(x == -42 for _, x, text in seen(n) if text in ("EXP +31", "63")))
+   and all(p.x == 0 and p.width == 400 for p in bands) and min(p.y for p in bands) == 232 and all(x == -42 for _, x, text in seen(n) if text in ("EXP +31", "63")))
 ok("It is taken, and nothing is wrong in the log", n.g.TOOK is not False and not re.search("no notice|not found|cannot|attempt|unknown field", n.log))
 n.wait(50)
 ok("It goes away by itself and leaves nothing", len(list(n.g.parts().values())) == 0)
@@ -1685,7 +1685,7 @@ say(n, *(f'{{ lines = {{ "{i}" }}, seconds = 8 }}' for i in range(1, 4)))
 three = seen(n)
 say(n, '{ lines = { "4" } }')
 ok("Three are below each other. With a fourth the oldest goes and the others move up", [t for *_, t in three] == ["1", "2", "3"] and words(n) == ["2", "3", "4"] and [y for y, *_ in seen(n)] == [y for y, *_ in three]
-   and three[2][0] - three[0][0] == 114)
+   and three[2][0] - three[0][0] == 100)
 n = notifier()
 say(n, '{ name = "a", title = "One", seconds = 5 }', '{ title = "Two", seconds = 9 }')
 n.wait(30)
@@ -1734,8 +1734,8 @@ ok("Without the picture the band is plain", "Lilith" in words(n) and not [p for 
 n = notifier(LG="ko")
 say(n, '{ title = { en = "Hello", ko = "안녕" }, lines = { { title = { en = "Only" } } } }')
 ok("Texts can be translated", words(n) == ["안녕", "Only"])
-say(n, "{ lines = {" + ",".join(f'"{i}"' for i in range(12)) + "} }", "{ lines = {" + ",".join(f'"b{i}"' for i in range(8)) + "} }", "{ lines = {" + ",".join(f'"c{i}"' for i in range(8)) + "} }")
-ok("At most 8 lines. If all are too high together, the oldest go earlier", words(n) == [f"b{i}" for i in range(8)] + [f"c{i}" for i in range(8)])
+say(n, "{ title = \"T\", lines = {" + ",".join(f'"{i}"' for i in range(12)) + "} }", "{ title = \"T\", lines = {" + ",".join(f'"b{i}"' for i in range(8)) + "} }", "{ title = \"T\", lines = {" + ",".join(f'"c{i}"' for i in range(8)) + "} }")
+ok("At most 8 lines. If all are too high together, the oldest go earlier", words(n) == ["T"] + [f"b{i}" for i in range(8)] + ["T"] + [f"c{i}" for i in range(8)])
 for wrong, why in (("{}", "needs a title or lines"), ("{ title = 5 }", "title must be"), ('{ lines = "x" }', "lines must be"), ("{ lines = { {} } }", "line 1 needs a title"), ('{ title = "a", seconds = 0 }', "seconds must be"),
                    ('{ lines = { { title = "a", color = "pink" } } }', "color must be"), ('{ lines = { { title = "a", value = true } } }', "value must be"), ('{ title = "a", name = 1 }', "name must be")):
     n = notifier()
