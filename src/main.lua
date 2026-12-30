@@ -505,6 +505,10 @@ local function shown_value(id, item)
     local now = seen_value(id, item)
     if item.type == "key" then return "[ " .. (now == "" and T.no_key or keymap.show(now)) .. " ]" .. (users(now, item) and T.shared or "") end
     if item.type == "toggle" then return now and T.on or T.off end
+    if item.type == "list" and id == ME then        -- a place of the radial menu: with the name of the mod, as several have an "Enabled"
+        local row = item.rows[item.places[now]]
+        return (row.group and row.group .. " - " or "") .. say(row.title)
+    end
     if item.type == "list" then return say(now ~= "" and item.rows[item.places[now]].title or item.none or T.nobody) end
     if item.type == "choice" then return "[ " .. say(item.choices[possible(item, now)].title) .. " ]" end
     return item.bar and number_text(item, now) or "<  " .. number_text(item, now) .. "  >"
@@ -527,7 +531,7 @@ local function offer_places()
     for _, id in ipairs(order) do
         for _, item in ipairs(id ~= ME and mods[id].all or {}) do
             if IN_WHEEL[item.type] and item.radial ~= false then
-                rows[#rows + 1] = { value = id .. "/" .. item.name, title = wheel_title(id, item), group = say(mods[id].title) }
+                rows[#rows + 1] = { value = id .. "/" .. item.name, title = type(item.radial) ~= "boolean" and item.radial or item.title, group = say(mods[id].title) }
             end
         end
     end
@@ -1063,12 +1067,28 @@ local function show_wheel()
     wheel.show { entries = seen, at = round.at, middle = middle }
 end
 
+-- Notes once how the game sets up the sticks, to find out where the height of the right one is turned around.
+local axes_told = false
+local function tell_axes()
+    if axes_told then return end
+    axes_told = true
+    local ok, why = pcall(function()
+        for _, row in ipairs(unreal.object.get("/Script/Engine.Default__InputSettings", "AxisConfig")) do
+            local key, about = row.AxisKeyName, row.AxisProperties
+            if type(key) == "table" then key = key.KeyName end
+            if tostring(key):find("^Gamepad_%a+[XY]$") then infinifusion.log(("stick %s: turned around %s"):format(tostring(key), tostring(about and about.bInvert))) end
+        end
+    end)
+    if not ok then infinifusion.log("sticks: " .. tostring(why)) end
+end
+
 -- Holding D-pad Right, or the key of the radial menu. Opens this screen if there is nothing else in it.
 local function open_wheel(player)
     translate()
     offer_places()
     local _, more = wheel_entries()
     if not more then open_menu(player); return end
+    tell_axes()
     round, game_pad, dirty = {}, nil, false
     game.stop(player)
     show_wheel()
@@ -1092,7 +1112,8 @@ local function choose(player)
     end
 end
 
-local STICKS = { { "Gamepad_LeftX", "Gamepad_LeftY" }, { "Gamepad_RightX", "Gamepad_RightY" } }
+-- up: what the stick gives when it is pushed up. The game turns the height of the right one around (seen in the game).
+local STICKS = { { "Gamepad_LeftX", "Gamepad_LeftY", up = 1 }, { "Gamepad_RightX", "Gamepad_RightY", up = -1 } }
 local TILT = 0.5                    -- how far a stick must be tilted
 
 local function tick_wheel(player, seconds, any)
@@ -1111,7 +1132,7 @@ local function tick_wheel(player, seconds, any)
     for _, stick in ipairs(STICKS) do
         local x = tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[1]))) or 0
         local y = tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[2]))) or 0
-        if x * x + y * y >= TILT * TILT then round.at, pad = wheel.direction(x, -y), true end      -- it stays chosen when the stick is let go
+        if x * x + y * y >= TILT * TILT then round.at, pad = wheel.direction(x, -y * stick.up), true end      -- it stays chosen when the stick is let go
     end
     local function down(name) return unreal.object.call(player, "IsInputKeyDown", name) and 1 or 0 end
     local x, y = down("Right") - down("Left"), down("Down") - down("Up")

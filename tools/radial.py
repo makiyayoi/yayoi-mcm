@@ -92,7 +92,7 @@ def check():
     g.press(A)
     g.wait(2)
     yield "Radial: on / off changes at once, the mod is told, and it stays open", seen(g) == ["changed enabled true stopped"] and g.text.count("On") >= 2 and g.g.STOP
-    stick(g, 0, -1, "Right")
+    stick(g, 0, 1, "Right")         # the game gives the height of the right stick the other way round
     g.press(A)
     g.wait(2)
     yield "Radial: the right stick works too, and a choice goes on to the next", seen(g)[1:] == ["changed form b stopped"] and "Line" in g.text
@@ -229,8 +229,9 @@ def check():
     g.press("F8", "Down", "Enter", "Down", "Down", "Down", "Enter")
     good = "MCM Settings - Radial Menu" in g.text and "Up Right" in g.text
     g.press("Down", "Down", "Enter")
-    listed = "MCM Settings - Up Right" in g.text and "Round Mod  Start Now" in g.text and "Secret" not in g.text and "Size" not in g.text
+    listed = "MCM Settings - Up Right" in g.text and "Round Mod  Start Now" in g.text and "Round Mod  Enabled" in g.text and "Secret" not in g.text and "Size" not in g.text
     g.press("Down", "Down", "Down", "Down", "Enter", "BackSpace")
+    yield "Radial: a place shows the mod and the item", "Round Mod - Start Now" in g.text
     yield "Radial: places are filled in MCM Settings", good and listed and g.g.save_state()[ME]["values"][ME]["radial_2"] == f"{MOD}/go"
     g.press("F8")
     g.wait()
