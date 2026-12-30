@@ -1726,6 +1726,17 @@ bands = [p for p in n.g.parts().values() if p.picture]
 ok("A notice comes to the upper right, heading and lines from the top, with the fading band", words(n) == ["Defeated", "Lilith", "EXP +31", "Macca", "63", "Plain"] and len(bands) == 2
    and all(p.x == 0 and p.width == 400 for p in bands) and min(p.y for p in bands) == 232 and all(x == -42 for _, x, text in seen(n) if text in ("EXP +31", "63")))
 ok("It is taken, and nothing is wrong in the log", n.g.TOOK is not False and not re.search("no notice|not found|cannot|attempt|unknown field", n.log))
+n = notifier()                          # seen in the game: "ストック 3体" is 121 wide and the value 195, and they overlapped
+say(n, '{ title = "Defeated", lines = { { title = "ストック 3体", value = "EXP +5715-23034" } } }')
+left, right = (next(x for _, x, text in seen(n) if text.startswith(start)) for start in ("ストック", "EXP"))
+ok("A long value does not reach the text at its left", left + 121 + 20 <= right - 195 and min(p.x - p.width for p in n.g.parts().values() if p.picture) < left - 100)
+n = notifier()
+say(n, '{ title = ("T"):rep(60), lines = { { title = ("W"):rep(60), value = ("9"):rep(30) }, { title = "Short", value = 1 }, ("経"):rep(40) } }')
+texts = words(n)
+ok("Texts that are too long together: the left one is cut, the value stays", any(re.fullmatch(r"W+\.\.\.", t) for t in texts) and "9" * 30 in texts and "Short" in texts and max(p.width for p in n.g.parts().values() if p.picture) <= 1172
+   and min(x for _, x, _ in seen(n)) >= -1042 and "attempt" not in n.log)
+n = notifier()
+say(n, KILL)
 n.wait(50)
 ok("It goes away by itself and leaves nothing", len(list(n.g.parts().values())) == 0)
 say(n, *(f'{{ lines = {{ "{i}" }}, seconds = 8 }}' for i in range(1, 4)))

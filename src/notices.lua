@@ -9,7 +9,7 @@ local PARTY = "/Game/Blueprints/UI/PartyPanel/BP_MapCharaPanelCtrl.BP_MapCharaPa
 local MOST = 3
 local TOP, BOTTOM = 232, 990        -- below the Magatsuhi gauge, above the key hints
 local EDGE, GAP, FADE = 42, 30, 130 -- room at the right, between the two columns, and at the left where the band fades
-local LEAST = 400                   -- width of a band
+local LEAST, LONGEST = 400, 1000    -- width of a band, and the most room for its texts
 local HEAD, STEP, ROOM, BETWEEN = 23, 26, 8, 8     -- height of the heading and of a line, room above and below, room between two notices
 local SIZE, HEAD_SIZE = 15, 12
 local ASIDE = 375                   -- how far they move to the left while the party is shown there. It is in a window in front of this one
@@ -47,14 +47,41 @@ local function picture()
     return new
 end
 
+-- How wide a text gets, in pixels. By the widest of the game's fonts for all languages, so that the two columns never touch.
+local function wide(text, size)
+    local sum = 0
+    for _, code in utf8.codes(text, true) do
+        local char = code < 128 and string.char(code)
+        sum = sum + (not char and (code < 0x370 and 0.8 or 1) or char:find("[ijl]") and 0.35 or char:find("[ !'(),.:;I%[%]f]") and 0.45
+            or char:find("[ACGKNRUVX]") and 0.85 or char:find("[#&DHOQw]") and 0.95 or char:find("[%%@MWm]") and 1.1 or 0.72)
+    end
+    return sum * size * 4 / 3
+end
+
+-- The text, or as much of it as there is room for.
+local function fit(text, size, room)
+    if wide(text, size) <= room then return text end
+    local place = 1
+    for next in utf8.codes(text, true) do
+        if wide(text:sub(1, next - 1) .. "...", size) > room then break end
+        place = next
+    end
+    return text:sub(1, place - 1) .. "..."
+end
+
 -- The parts of a notice, placed from its upper right corner.
 local function parts_of(one)
     local out, labels, whole, values = {}, 0, 0, 0
     for _, line in ipairs(one.lines) do
-        local width = screen.width(line.title, SIZE)
-        if line.value then labels, values = math.max(labels, width), math.max(values, screen.width(line.value, SIZE)) else whole = math.max(whole, width) end
+        if line.value then values = math.max(values, wide(line.value, SIZE)) end
     end
-    local inner = math.max(whole, labels + (values > 0 and GAP or 0) + values, one.title and screen.width(one.title, HEAD_SIZE) or 0)
+    for _, line in ipairs(one.lines) do
+        line.title = fit(line.title, SIZE, line.value and LONGEST - GAP - values or LONGEST)
+        local width = wide(line.title, SIZE)
+        if line.value then labels = math.max(labels, width) else whole = math.max(whole, width) end
+    end
+    if one.title then one.title = fit(one.title, HEAD_SIZE, LONGEST) end
+    local inner = math.max(whole, labels + (values > 0 and GAP or 0) + values, one.title and wide(one.title, HEAD_SIZE) or 0)
     local width = math.max(LEAST, FADE + inner + EDGE)
     inner = width - FADE - EDGE
     one.height = ROOM * 2 + (one.title and HEAD or 0) + STEP * #one.lines
