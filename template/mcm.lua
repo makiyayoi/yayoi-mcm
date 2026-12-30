@@ -16,9 +16,6 @@ local VALUED = { toggle = true, number = true, choice = true, key = true, list =
 --   on_open(name, pad, key, key_text)  the player chose an item of the type "screen". key opens the menu, close your screen with it too
 --   on_press(name, pad)     the player chose an item of the type "button", or pressed the key of one of the type "key"
 --   on_adjust(name, row, amount)  the player changed the number of a row, in an item of the type "list"
-local UPDATE = { ja = "Yayoi MCM を新しくすると使える", en = "Update Yayoi MCM to use this mod", ko = "Yayoi MCM을 업데이트하면 사용 가능",
-                 ["zh-Hans"] = "更新 Yayoi MCM 后即可使用", ["zh-Hant"] = "更新 Yayoi MCM 後即可使用" }
-
 -- Whether the version a comes before b: numbers with dots, 1.10 is newer than 1.9.
 local function older(a, b)
     local left, right = a:gmatch("%d+"), b:gmatch("%d+")
@@ -33,7 +30,7 @@ end
 -- The menu 1.0.0 knows nothing about needs, so it gets two headings that tell it instead of the settings. They cannot be selected, so nothing looks like a button.
 local function only_a_note(about, have)
     return { title = about.title, version = about.version, author = about.author,
-             items = { { type = "header", title = ("Needs Yayoi MCM %s (you have %s)"):format(about.needs, have) }, { type = "header", title = UPDATE } } }
+             items = { { type = "header", title = ("Needs Yayoi MCM %s (you have %s)"):format(about.needs, have) }, { type = "header", title = "Please update Yayoi MCM." } } }
 end
 
 -- Gives a table with the settings by name. It has the defaults at first, and always what counts now. Call this once.

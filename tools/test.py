@@ -1663,7 +1663,7 @@ for needs, fits in ((HAVE, True), ("1.0.0", True), ("1", True), ("1.0", True), (
     ok(f"needs {needs}: " + ("fits" if fits else "too old"), old == (not fits) and ("registered help" in x.log) == fits and (f"Needs Yayoi MCM {needs}" in x.text) != fits)
 x = helper(NEW, 'needs = "9.0.0",')
 after(x)
-ok("Too old: the menu says so in the place of the mistake, in red", "Needs Yayoi MCM 9.0.0" in x.text and f"9.0.0 以上が必要 (いまは {HAVE})" in x.text and "Registration Error" not in x.text
+ok("Too old: the menu says so in the place of the mistake, in red", f"Needs Yayoi MCM 9.0.0 (you have {HAVE})\n" in x.text and "Please update Yayoi MCM.\n" in x.text and "Registration Error" not in x.text
    and "Tell its author" not in x.text and "but the one here is " + HAVE in x.log)
 x = helper(PLAIN)
 ok("Without needs any menu will do", after(x) is False and "registered help" in x.log)
@@ -1672,7 +1672,7 @@ after(x)
 ok("needs must be a version", "Registration Error" in x.text and "needs must be a version" in x.text)
 x = helper(NEW, 'needs = "1.1.0",', menu=without)
 old = after(x)
-ok("In 1.0.0 two headings say so, and nothing looks like a button", old is True and "Needs Yayoi MCM 1.1.0 (you have 1.0.0)\n" in x.text and "Yayoi MCM を新しくすると使える\n" in x.text
+ok("In 1.0.0 two headings say so, and nothing looks like a button", old is True and "Needs Yayoi MCM 1.1.0 (you have 1.0.0)\n" in x.text and "Please update Yayoi MCM.\n" in x.text
    and "Run" not in x.text and "Registration Error" not in x.text)
 x.press("Enter", "Right", "Up", "Down", "Enter", "R")
 x.wait()

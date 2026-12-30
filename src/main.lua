@@ -23,7 +23,7 @@ local KEYS = {                      -- All but menu and pad_menu work only while
 -- Headings, values and key hints are English in every language. Only the descriptions of items (help) are translated.
 local T = { title = "Yayoi MCM", on = "On", off = "Off", open = "Open", back = "Back", nothing = "No settings",
             run = "Run", pressed = "Pressed", done = "Done", sure = "Are you sure?", cancel = "Cancel",
-            reset = "Reset All", old = "Needs Yayoi MCM %s", broken = "Registration Error", why = "This mod could not add its settings. Tell its author:\n",
+            reset = "Reset All", old = "Needs Yayoi MCM %s (you have %s)", update = "Please update Yayoi MCM.", broken = "Registration Error", why = "This mod could not add its settings. Tell its author:\n",
             no_key = "None", asking = "Press a key...", shared = "  (shared)", anyway = "Use Anyway", the_game = "the game",
             taken = "%s is already used by: %s", also = "Also used by: %s",
             -- The key hints, one { key, action } per line. The third value shows the line only if the selected item can do it. No characters that the font of the English version lacks (arrows, circles, squares)
@@ -50,10 +50,6 @@ local T = { title = "Yayoi MCM", on = "On", off = "Off", open = "Open", back = "
 local RESET_HELP = { ja = "この MOD の設定を、ページの中も含めて、すべて初期値に戻す", en = "Puts every setting of this mod back to its default, those on its pages too",
                      ko = "이 MOD의 모든 설정을, 페이지 안의 것까지 기본값으로 되돌립니다",
                      ["zh-Hans"] = "将此 MOD 的所有设置 (包括子页面) 恢复为默认值", ["zh-Hant"] = "將此 MOD 的所有設定 (包括子頁面) 恢復為預設值" }
--- What is shown for a mod that asks for a newer menu than this one (needs). %s: that version, then this one.
-local OLD_HELP = { ja = "この MOD には Yayoi MCM %s 以上が必要 (いまは %s)\nYayoi MCM を新しくすると使える", en = "This mod needs Yayoi MCM %s or newer. You have %s\nUpdate Yayoi MCM to use it",
-                   ko = "이 MOD에는 Yayoi MCM %s 이상이 필요합니다 (현재 %s)\nYayoi MCM을 업데이트하면 사용할 수 있습니다",
-                   ["zh-Hans"] = "此 MOD 需要 Yayoi MCM %s 或更新版本 (当前为 %s)\n请更新 Yayoi MCM", ["zh-Hant"] = "此 MOD 需要 Yayoi MCM %s 或更新版本 (目前為 %s)\n請更新 Yayoi MCM" }
 local language = "en"               -- the language of the game, used to choose the descriptions
 
 local save = infinifusion.save
@@ -728,7 +724,7 @@ local function draw()
         local item = items[first + row - 1]
         local mine = item and pane == "items" and first + row - 1 == at
         local y, color = PANEL.first + (row - 1) * PANEL.step, mine and GOLD or item and not usable(chosen, item) and DIM or WHITE
-        local empty = row == 1 and #items == 0 and (mod.old and T.old:format(mod.old) or mod.broken and T.broken or T.nothing) or ""
+        local empty = row == 1 and #items == 0 and (mod.old and T.old:format(mod.old, VERSION) or mod.broken and T.broken or T.nothing) or ""
         local head = item and item.type == "header"
         if head and color == WHITE then color = screen.KEY end
         if head then screen.box("head " .. row, PANEL.left + MARGIN, y + 25, PANEL.width - 2 * MARGIN, 1, screen.LINE) else screen.remove("^head " .. row .. "$") end
@@ -741,7 +737,7 @@ local function draw()
         screen.write("value" .. row, x + (toggle and CHECK.text or 0), y, item and shown_value(chosen, item) or "", TEXT_SIZE, color, PANEL.text)
     end
     local item = pane == "items" and items[at]
-    local help = screen.wrap(drop and drop.ask and say(drop.ask) or item and say(item.help) or mod.old and say(OLD_HELP):format(mod.old, VERSION) or mod.broken and T.why .. mod.broken or "", PANEL.help)
+    local help = screen.wrap(drop and drop.ask and say(drop.ask) or item and say(item.help) or mod.old and T.update or mod.broken and T.why .. mod.broken or "", PANEL.help)
     local also = item and item.type == "key" and not drop and users(value_of(chosen, item), item)
     if also then help[2] = T.also:format(also) end
     for i = 1, 2 do screen.write("help" .. i, PANEL.left + MARGIN, HELP.first + (i - 1) * HELP.step, help[i] or "", 12, not item and mod.broken and screen.RED or WHITE, PANEL.help + 4) end
