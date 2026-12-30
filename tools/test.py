@@ -64,7 +64,7 @@ ok("A number stops at its limit", row(a.text, "Text Size")[1] == "60")
 a.press("Down", "Left")
 ok("Left and Right go around at the ends of a choice", row(a.text, "Text Color") == (True, "[ Green ]"))
 a.press("BackSpace", "Down", "Enter", "Down", "Right")
-ok("No box stays when moving to a mod without on / off items", checks(a) == [])
+ok("The boxes of the mod before go away, only the one of Notifications is there", len(checks(a)) == 1 and checks(a)[0][0] != -278)
 ok("Decimals change in clean steps too", row(a.text, "Hold Time") == (True, "0.6 s"))
 version = json.loads((ROOT / "src" / "mod.json").read_text(encoding="utf-8"))["version"]
 ok("The version comes after the name. A mod without one has only its name", f"\nMCM Settings  v{version}  by makiyayoi\n" in a.text and "Sample Mod  v" not in a.text)
@@ -1634,6 +1634,124 @@ if (NAVI / "build" / "any-demon-navi").is_dir():
     ok("Without the menu, Any Demon Navi does not start, and neither F8 nor holding opens anything", started is False and d.text == "" and d.free)
 else:
     print("     skipped the tests together with any-demon-navi (no folder or no build/)")
+
+# notices
+NOTICE = """
+local mcm = require "mcm"
+mcm.register { id = "author.notice", title = "Notice", items = { { name = "on", type = "toggle", title = "On", default = true } } }
+infinifusion.tick.on(function()
+    if not _G.SAY then return end
+    for _, about in ipairs(_G.SAY) do _G.TOOK = mcm.notify(about) end
+    _G.SAY = nil
+end)
+"""
+
+
+def notifier(menu=ROOT / "build" / "yayoi-mcm", **more):
+    n = Game()
+    for name, value in more.items():
+        n.g[name] = value
+    n.start(menu)
+    files = {"main.lua": NOTICE, "mcm.lua": (ROOT / "template" / "mcm.lua").read_text(encoding="utf-8")}
+    n.g.start("author.notice", files.get, n.lua.table("makiyayoi.yayoi-mcm"))
+    n.wait(5)
+    return n
+
+
+def say(n, *notices):
+    n.lua.execute("SAY = {" + ",".join(notices) + "}")
+    for _ in range(40):
+        n.tick(dt=0.016)
+
+
+def seen(n):                            # the texts that can be seen, from the top: (text, right or left edge, height)
+    return sorted(((round(p.y), round(p.x), p.text) for p in n.g.parts().values() if p.text and p.seen == 1), key=lambda t: (t[0], t[1]))
+
+
+def words(n):
+    return [text for _, _, text in seen(n)]
+
+
+KILL = '{ title = "Defeated", lines = { { title = "Lilith", value = "EXP +31" }, { title = "Macca", value = 63, color = "gold" }, "Plain" }, seconds = 5 }'
+n = notifier()
+say(n, KILL)
+bands = [p for p in n.g.parts().values() if p.picture]
+ok("A notice comes to the upper right, heading and lines from the top, with the fading band", words(n) == ["Defeated", "Lilith", "EXP +31", "Macca", "63", "Plain"] and len(bands) == 2
+   and all(p.x == 0 and p.width == 460 for p in bands) and min(p.y for p in bands) == 232 and all(x == -42 for _, x, text in seen(n) if text in ("EXP +31", "63")))
+ok("It is taken, and nothing is wrong in the log", n.g.TOOK is not False and not re.search("no notice|not found|cannot|attempt|unknown field", n.log))
+n.wait(50)
+ok("It goes away by itself and leaves nothing", len(list(n.g.parts().values())) == 0)
+say(n, *(f'{{ lines = {{ "{i}" }}, seconds = 8 }}' for i in range(1, 4)))
+three = seen(n)
+say(n, '{ lines = { "4" } }')
+ok("Three are below each other. With a fourth the oldest goes and the others move up", [t for *_, t in three] == ["1", "2", "3"] and words(n) == ["2", "3", "4"] and [y for y, *_ in seen(n)] == [y for y, *_ in three]
+   and three[2][0] - three[0][0] == 114)
+n = notifier()
+say(n, '{ name = "a", title = "One", seconds = 5 }', '{ title = "Two", seconds = 9 }')
+n.wait(30)
+say(n, '{ name = "a", title = "New", seconds = 5 }')
+ok("The same name replaces the texts in the same place", words(n) == ["New", "Two"])
+n.wait(30)
+ok("and its time starts again", words(n) == ["New", "Two"])
+n.g.PARTY_ON = True
+n.wait(12)
+moved = seen(n)
+n.g.PARTY_ON = False
+n.wait(12)
+ok("While the game shows the party on the right, they stand left of it", len(moved) > 0 and all(b[1] - a[1] == 375 for a, b in zip(moved, seen(n))))
+n = notifier()
+say(n, KILL)
+n.g.BATTLE = True
+n.wait(100)
+hidden = words(n)
+n.g.BATTLE = False
+n.wait(10)
+ok("In a battle they are hidden and their time does not run", hidden == [] and "Lilith" in words(n))
+n.press("F8")
+n.wait(5)
+in_menu = words(n)
+n.press("F8")
+n.wait(8)
+ok("The same while the menu is open", "Lilith" not in in_menu and "Lilith" in words(n))
+n.g.new_map()
+n.wait(8)
+ok("They come back when the window of the field was made anew", "Lilith" in words(n))
+n.g.BATTLE = True
+say(n, '{ title = "Later" }')
+early = words(n)
+n.g.BATTLE = False
+n.wait(10)
+ok("One that is sent in a battle waits for its end", early == [] and "Later" in words(n))
+n = notifier(NOT_FOUND=True)
+say(n, KILL)
+n.wait(20)
+still = words(n)
+n.wait(60)
+ok("If the parts cannot be found, it is shown without moving, and goes away too", "Lilith" in still and "shown without moving" in n.log and len(list(n.g.parts().values())) == 0)
+n = notifier(NO_PICTURE=True)
+say(n, KILL)
+ok("Without the picture the band is plain", "Lilith" in words(n) and not [p for p in n.g.parts().values() if p.picture])
+n = notifier(LG="ko")
+say(n, '{ title = { en = "Hello", ko = "안녕" }, lines = { { title = { en = "Only" } } } }')
+ok("Texts can be translated", words(n) == ["안녕", "Only"])
+say(n, "{ lines = {" + ",".join(f'"{i}"' for i in range(12)) + "} }", "{ lines = {" + ",".join(f'"b{i}"' for i in range(8)) + "} }", "{ lines = {" + ",".join(f'"c{i}"' for i in range(8)) + "} }")
+ok("At most 8 lines. If all are too high together, the oldest go earlier", words(n) == [f"b{i}" for i in range(8)] + [f"c{i}" for i in range(8)])
+for wrong, why in (("{}", "needs a title or lines"), ("{ title = 5 }", "title must be"), ('{ lines = "x" }', "lines must be"), ("{ lines = { {} } }", "line 1 needs a title"), ('{ title = "a", seconds = 0 }', "seconds must be"),
+                   ('{ lines = { { title = "a", color = "pink" } } }', "color must be"), ('{ lines = { { title = "a", value = true } } }', "value must be"), ('{ title = "a", name = 1 }', "name must be")):
+    n = notifier()
+    say(n, wrong)
+    ok(f"Refused with a reason: {why}", why in n.log and n.g.TOOK is False and words(n) == [])
+n = notifier()
+say(n, '{ title = "a", titel = "b" }')
+ok("An unknown field is only noted", 'unknown field "titel" is ignored' in n.log and words(n) == ["a"])
+n.press("F8", "Down", "Enter", "Down", "Down", "Enter", "F8")
+n.wait(5)
+say(n, KILL)
+ok("Off in MCM Settings, nothing is shown", words(n) == [] and n.g.TOOK is True)
+n = notifier(HIDE="notify")            # like 1.0.0
+say(n, KILL)
+say(n, KILL)
+ok("With a menu that has no notices, nothing happens. The log says so once", n.g.TOOK is False and n.log.count("no notice: ") == 1 and "author.notice, 1 items" in n.log)
 
 # the mods and the results kept from every released version
 for label, fine in released.check(ROOT / "build" / "yayoi-mcm"):

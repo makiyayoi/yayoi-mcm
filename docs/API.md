@@ -207,6 +207,27 @@ A list to choose from, which may have hundreds of rows. Unlike a `choice` it ope
 
 See "Selected Demon" of any-demon-navi (`src/menu.lua`).
 
+## Notices
+From 1.1.0. A short notice at the upper right of the field, for a result or something that just happened. The menu places the notices of all mods below each other and takes them away.
+
+```lua
+local mcm = require "mcm"                       -- after mcm.register, from inside a callback
+mcm.notify {
+    title = "Defeated",
+    lines = { { title = "Pixie", value = "EXP +31" }, { title = "Macca", value = 63, color = "gold" }, "Just a text" },
+    seconds = 5,
+}
+```
+
+- `title` is a small heading. `lines` is a list of texts, or of `{ title =, value =, color = }` with the `value` at the right. One of the two is enough: a notice with one line is a thin band
+- `color` is `white` (if missing), `gold`, `blue`, `green`, `red` or `gray`. Texts can be translated, inside `title` and `value`. At most 8 lines are shown
+- `seconds` is 1 to 30, or 5 if missing
+- `name` is optional. A notice with the same `name` from the same mod replaces the one that is still shown, and its time starts again. Without it, each one is a notice of its own
+- At most three are shown. When a fourth comes, the oldest goes
+- In battles, conversations and menus they are hidden and their time does not run. One sent then is shown afterwards
+- The player can turn all notices off in MCM Settings. So do not use one for what the player must know
+- With a menu older than 1.1.0, `mcm.notify` does nothing and gives `false`. You need the `mcm.lua` of 1.1.0. Without `mcm.lua`, call `menu.notify(ID, { … })`; there a mistake is an error
+
 ## Opening a screen of your own
 `page` and `list` above are enough for most mods. This is for a screen that they cannot do and that you draw yourself.
 When a `screen` item is chosen, the menu closes, gives the controls back to the game, and then sends `open_screen`.

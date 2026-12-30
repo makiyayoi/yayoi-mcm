@@ -35,6 +35,16 @@ local function find_font()
     end
 end
 
+-- The font to write with, { object =, face = } or false for the standard one. Looks again if the game has thrown it away.
+function screen.font()
+    if font then
+        local ok, there = pcall(unreal.system.IsValid, font.object)
+        if ok and not there then font = nil end
+    end
+    if font == nil then find_font() end
+    return font
+end
+
 local function put(key, description, stamp)
     if shown[key] == stamp then return end
     if widgets[key] then widgets[key]:replace(description) else widgets[key] = unreal.widget(description) end
@@ -42,7 +52,7 @@ local function put(key, description, stamp)
 end
 
 -- Cuts text to limit, counting narrow characters as 1 and wide ones as 2. Gives the rest too.
-local function cut(text, limit)
+function screen.cut(text, limit)
     local width = 0
     for place, code in utf8.codes(text, true) do
         width = width + (code < 0x2000 and 1 or 2)
@@ -50,6 +60,8 @@ local function cut(text, limit)
     end
     return text, ""
 end
+
+local cut = screen.cut
 
 -- Gives the lines of text wrapped at limit. English and the like break between words.
 function screen.wrap(text, limit)

@@ -17,6 +17,7 @@ local VALUED = { toggle = true, number = true, choice = true, key = true, list =
 -- Gives a table with the settings by name. It has the defaults at first, and always what counts now. Call this once.
 function mcm.register(about)
     local menu, id = mcm.menu, about.id
+    mcm.id = id
     local settings, sent, again = {}, {}, {}
     for key, value in pairs(about) do                               -- a function cannot go to another mod
         if type(value) ~= "function" then
@@ -67,6 +68,19 @@ function mcm.register(about)
         take(now)
     end)
     return settings
+end
+
+-- Shows a notice at the upper right of the field. Call it after register, from inside a callback. More in docs/API.md, "Notices".
+--   title    a short heading, optional
+--   lines    a list of texts, or of { title =, value =, color = }
+--   seconds  how long it stays, 5 if missing
+--   name     optional: a notice with the same name replaces the one that is still there
+-- Gives true if the menu took it. A menu older than 1.1.0 has no notices: then nothing happens.
+local told = false
+function mcm.notify(about)
+    local fine, why = pcall(function() mcm.menu.notify(mcm.id, about) end)
+    if not fine and not told then told = true; infinifusion.log("no notice: " .. tostring(why)) end
+    return fine
 end
 
 return mcm

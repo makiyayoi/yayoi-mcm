@@ -4,6 +4,7 @@ local game = require "game"         -- stops the controls of the game and gives 
 local covers = require "covers"     -- hides the game's UI that overlaps and shows it again
 local keymap = require "keys"       -- the keys that can be assigned
 local screen = require "screen"     -- draws texts and boxes on the screen
+local notices = require "notices"   -- the notices at the upper right of the field
 
 local ME = "makiyayoi.yayoi-mcm"
 local KEYS = {                      -- All but menu and pad_menu work only while the screen is open
@@ -368,6 +369,10 @@ infinifusion.offer("show_note", function(id, name, text)
     error(tostring(id) .. ": no list item " .. tostring(name), 0)
 end)
 
+local NOTIFY = { name = "notices", type = "toggle", default = true, title = "Notifications",
+                 help = { ja = "MOD からのお知らせを、フィールドの右上に出す\nOFF にすると、どの MOD のお知らせも出ない", en = "Shows messages from mods at the upper right of the field\nOff: no mod shows any",
+                          ko = "MOD의 알림을 필드 오른쪽 위에 표시합니다\n끄면 어떤 MOD의 알림도 나오지 않습니다",
+                          ["zh-Hans"] = "在地图右上方显示来自 MOD 的通知\n关闭后，所有 MOD 的通知都不显示", ["zh-Hant"] = "在地圖右上方顯示來自 MOD 的通知\n關閉後，所有 MOD 的通知都不顯示" } }
 local LONG = { name = "long_press", type = "number", default = 0.5, min = 0.3, max = 1.5, step = 0.1,
                title = "Hold Time", unit = " s",
                help = { ja = "十字キー右を何秒押し続けると、この画面が開くか", en = "How long to hold D-pad Right to open this screen",
@@ -378,7 +383,7 @@ add(ME, { title = "MCM Settings", version = "{VERSION}", author = "makiyayoi", i
       help = { ja = "この画面を開くキー。開いている間に押すと閉じる\nセーブデータごとに覚える", en = "The key that opens this screen, and closes it again\nEach save remembers its own",
                ko = "이 화면을 여는 키. 열려 있을 때 누르면 닫힙니다\n세이브 데이터마다 따로 기억합니다",
                ["zh-Hans"] = "打开此画面的按键，打开时再按则关闭\n每个存档分别记录", ["zh-Hant"] = "開啟此畫面的按鍵，開啟時再按則關閉\n每個存檔分別記錄" } },
-    LONG } })
+    LONG, NOTIFY } })
 local OPEN = mods[ME].all[1]
 OPEN.needed = true                  -- without a key the keyboard could not open the screen any more
 
@@ -734,6 +739,43 @@ local function translate()
     language = now
 end
 
+-- Shows a notice at the upper right of the field. about: { title =, lines = { "text", { title =, value =, color = } }, seconds =, name = }
+local MOST_LINES, LONGEST = 8, 60
+infinifusion.offer("notify", function(id, about)
+    if type(id) ~= "string" or id == "" or type(about) ~= "table" then error("notify takes the id of your mod, then a table", 0) end
+    local function bad(why) error(id .. ": notify: " .. why, 0) end
+    if about.title ~= nil and not is_text(about.title) then bad("title must be a text") end
+    if about.name ~= nil and (type(about.name) ~= "string" or about.name == "") then bad("name must be a text") end
+    if about.lines ~= nil and type(about.lines) ~= "table" then bad("lines must be a list") end
+    if about.seconds ~= nil and (type(about.seconds) ~= "number" or not (about.seconds >= 1 and about.seconds <= 30)) then bad("seconds must be 1 to 30") end
+    if about.title == nil and #(about.lines or {}) == 0 then bad("needs a title or lines") end
+    check_fields(about, id .. ": notify", "title lines seconds name")
+    translate()
+    local lines = {}
+    for i, from in ipairs(about.lines or {}) do
+        if type(from) ~= "table" then from = { title = from } end
+        if not is_text(from.title) then bad("line " .. i .. " needs a title") end
+        local value = from.value
+        if math.type(value) == "integer" then value = tostring(value) elseif type(value) == "number" then value = ("%.10g"):format(value) end
+        if value ~= nil and not is_text(value) then bad("line " .. i .. ": value must be a text or a number") end
+        if from.color ~= nil and not notices.COLORS[from.color] then bad("line " .. i .. ": color must be white, gold, blue, green, red or gray") end
+        check_fields(from, id .. ": notify: line " .. i, "title value color")
+        if i <= MOST_LINES then
+            lines[i] = { title = screen.cut(say(from.title), LONGEST), value = value and screen.cut(say(value), LONGEST // 2), color = notices.COLORS[from.color or "white"] }
+        end
+    end
+    if not value_of(ME, NOTIFY) then return end
+    notices.add { key = about.name and id .. "\n" .. about.name, title = about.title and screen.cut(say(about.title), LONGEST), lines = lines, seconds = about.seconds or 5 }
+end)
+
+local quiet, ask = true, 0          -- whether notices have to wait, and seconds until this is looked at again
+local function show_notices(player, seconds)
+    if not value_of(ME, NOTIFY) then notices.clear() end
+    ask = ask - seconds
+    if notices.any() and ask <= 0 then quiet, ask = not player or game.busy(player) ~= nil, 0.1 end
+    notices.tick(seconds, open or quiet)
+end
+
 local function close()
     if not open then return end
     open, drop, flash, capture, list, drag = false, nil, nil, nil, nil, nil
@@ -952,6 +994,7 @@ infinifusion.tick.on(function(frame)
     end
 
     local player = unreal.gameplay_statics.GetPlayerController(0)
+    try("notices", show_notices, player, frame.seconds)
     if open and player ~= game.stopped() then close() end       -- another map
     if not player then was_stopped, pending = true, nil; return end
     KEYS.menu[1] = value_of(ME, OPEN)
