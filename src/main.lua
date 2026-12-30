@@ -1067,28 +1067,12 @@ local function show_wheel()
     wheel.show { entries = seen, at = round.at, middle = middle }
 end
 
--- Notes once how the game sets up the sticks, to find out where the height of the right one is turned around.
-local axes_told = false
-local function tell_axes()
-    if axes_told then return end
-    axes_told = true
-    local ok, why = pcall(function()
-        for _, row in ipairs(unreal.object.get("/Script/Engine.Default__InputSettings", "AxisConfig")) do
-            local key, about = row.AxisKeyName, row.AxisProperties
-            if type(key) == "table" then key = key.KeyName end
-            if tostring(key):find("^Gamepad_%a+[XY]$") then infinifusion.log(("stick %s: turned around %s"):format(tostring(key), tostring(about and about.bInvert))) end
-        end
-    end)
-    if not ok then infinifusion.log("sticks: " .. tostring(why)) end
-end
-
 -- Holding D-pad Right, or the key of the radial menu. Opens this screen if there is nothing else in it.
 local function open_wheel(player)
     translate()
     offer_places()
     local _, more = wheel_entries()
     if not more then open_menu(player); return end
-    tell_axes()
     round, game_pad, dirty = {}, nil, false
     game.stop(player)
     show_wheel()
@@ -1112,7 +1096,7 @@ local function choose(player)
     end
 end
 
--- up: what the stick gives when it is pushed up. The game turns the height of the right one around (seen in the game).
+-- up: what the stick gives when it is pushed up. The right one counts down in this game, with its camera options at their defaults too.
 local STICKS = { { "Gamepad_LeftX", "Gamepad_LeftY", up = 1 }, { "Gamepad_RightX", "Gamepad_RightY", up = -1 } }
 local TILT = 0.5                    -- how far a stick must be tilted
 

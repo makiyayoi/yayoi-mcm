@@ -10,8 +10,9 @@ local MIDDLE = { Minimum = { X = 0.5, Y = 0.5 }, Maximum = { X = 0.5, Y = 0.5 } 
 local HALF = 304                    -- half the size of the pictures, as in tools/pictures.py
 local FAR = 222                     -- from the middle to the texts of an entry
 wheel.DISC = 128                    -- half the size of the round part in the middle
-local ROOM, WIDE = 146, 220         -- the most room for a text, in a wedge and in the middle
-local SIZE, SMALL, BIG = 16, 14, 19 -- 1 is 4/3 pixels
+local ROOM, WIDE = 146, 216         -- the most room for a text, in a wedge and in the middle
+local SIZE, SMALL, BIG = 16, 14, 17 -- 1 is 4/3 pixels. A text that is too long gets smaller, down to LEAST, before it is cut
+local LEAST = 11
 local MARK = -7777                  -- where a new part waits. Its height is its own number, to find it again
 local LOOK, TRIES = 0.05, 20
 local GOLD, LINE = { R = 0.807, G = 0.604, B = 0.275, A = 0.96 }, { R = 0.624, G = 0.423, B = 0.138, A = 0.7 }
@@ -112,20 +113,33 @@ local function ready(seconds)
     return true
 end
 
--- The title in one or two lines.
-local function split(text)
-    if notices.wide(text, SIZE) <= ROOM then return { text } end
+local function small_enough(text, size, room)
+    while size > LEAST and notices.wide(text, size) > room do size = size - 1 end
+    return size
+end
+
+-- A text in one line, smaller if it is long: { text, size, color }.
+local function line(text, size, room, color)
+    size = small_enough(text, size, room)
+    return { notices.fit(text, size, room), size, color }
+end
+
+-- A title in one or two lines of the same size.
+local function split(text, size, room, color)
+    if notices.wide(text, size) <= room then return { { text, size, color } } end
     local best, least
     for space in text:gmatch("() ") do
-        local longer = math.max(notices.wide(text:sub(1, space - 1), SIZE), notices.wide(text:sub(space + 1), SIZE))
+        local longer = math.max(notices.wide(text:sub(1, space - 1), size), notices.wide(text:sub(space + 1), size))
         if not least or longer < least then best, least = space, longer end
     end
-    if not best then return { notices.fit(text, SIZE, ROOM) } end
-    return { notices.fit(text:sub(1, best - 1), SIZE, ROOM), notices.fit(text:sub(best + 1), SIZE, ROOM) }
+    if not best then return { line(text, size, room, color) } end
+    local first, second = text:sub(1, best - 1), text:sub(best + 1)
+    size = math.min(small_enough(first, size, room), small_enough(second, size, room))
+    return { line(first, size, room, color), line(second, size, room, color) }
 end
 
 local function write(key, x, y, text, size, color)
-    local stamp = text .. "|" .. y .. "|" .. color.R .. "|" .. color.B
+    local stamp = text .. "|" .. size .. "|" .. y .. "|" .. color.R .. "|" .. color.B
     if stamps[key] == stamp then return end
     local set, font = { Text = text, ["Font.Size"] = size, ColorAndOpacity = { SpecifiedColor = color } }, screen.font()
     if font then set["Font.FontObject"], set["Font.TypefaceFontName"] = font.object, font.face end
@@ -135,9 +149,9 @@ local function write(key, x, y, text, size, color)
     stamps[key] = stamp
 end
 
--- Lines below each other, together in the middle of a place. lines: { { text, size, color }, ... }, at most three.
+-- Lines below each other, together in the middle of a place. lines: { { text, size, color }, ... }, at most four.
 local function lines_at(key, x, y, lines, step)
-    for i = 1, 3 do
+    for i = 1, 4 do
         local line, name = lines[i], key .. " " .. i
         if line then write(name, x, y + (i - (#lines + 1) / 2) * step, line[1], line[2], line[3])
         elseif texts[name] then texts[name]:remove(); texts[name], stamps[name] = nil, nil end
@@ -156,19 +170,16 @@ local function paint()
         local entry, mine = shown.entries[index], shown.at == index
         if not color(parts[index], entry and (mine and GOLD or DARK) or EMPTY) then return false end
         local x, y = place_of(index)
-        local lines = {}
-        for _, text in ipairs(entry and split(entry.title) or {}) do
-            lines[#lines + 1] = { text, SIZE, mine and INK or entry.dim and screen.GRAY or screen.WHITE }
-        end
-        if entry and entry.value then lines[#lines + 1] = { notices.fit(entry.value, SMALL, ROOM), SMALL, mine and INK_VALUE or entry.dim and screen.GRAY or VALUE } end
+        local lines = entry and split(entry.title, SIZE, ROOM, mine and INK or entry.dim and screen.GRAY or screen.WHITE) or {}
+        if entry and entry.value then lines[#lines + 1] = line(entry.value, SMALL, ROOM, mine and INK_VALUE or entry.dim and screen.GRAY or VALUE) end
         lines_at("entry " .. index, x, y, lines, 26)
     end
     if not plain then color(parts[9], DARK); color(parts[10], LINE) end
     local middle, out = shown.middle, {}
-    if middle[1] then out[1] = { notices.fit(middle[1], SMALL, WIDE), SMALL, VALUE } end
-    if middle[2] then out[#out + 1] = { notices.fit(middle[2], BIG, WIDE), BIG, screen.WHITE } end
-    if middle[3] then out[#out + 1] = { notices.fit(middle[3], SMALL, WIDE), SMALL, screen.WHITE } end
-    lines_at("middle", 0, 0, out, 33)
+    if middle[1] then out[1] = line(middle[1], SMALL, WIDE, VALUE) end
+    for _, title in ipairs(middle[2] and split(middle[2], BIG, WIDE, screen.WHITE) or {}) do out[#out + 1] = title end
+    if middle[3] then out[#out + 1] = line(middle[3], SMALL, WIDE, screen.WHITE) end
+    lines_at("middle", 0, 0, out, 29)
     return true
 end
 

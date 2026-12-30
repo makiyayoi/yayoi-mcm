@@ -22,6 +22,7 @@ infinifusion.tick.on(function()
         { name = "enabled", type = "toggle", title = "Enabled", default = false },
         { name = "form", type = "choice", title = "Formation", default = "a", choices = { { value = "a", title = "Fan" }, { value = "b", title = "Line" } }, enabled_by = "enabled" },
         { name = "go", type = "button", title = "Go", radial = "Start Now" },
+        { name = "long", type = "choice", title = "Lock Next After Defeat", default = "a", choices = { { value = "a", title = "Relics & Macca (More Battles)" } } },
         { name = "ask", type = "button", title = "Forget", confirm = true },
         { name = "call", type = "key", title = "Call Key", default = "F7" },
         { name = "own", type = "screen", title = "Own Screen" },
@@ -106,6 +107,13 @@ def check():
     g.g.STICK = None
     g.wait()
     yield "Radial: B closes it when let go, and everything is given back", held and g.text == "" and g.free and not wedges(g)
+
+    g = game({3: "long"})
+    g.hold_right()
+    stick(g, 1)
+    g.wait()
+    lines = g.text.split("\n")
+    yield "Radial: long texts get smaller and use two lines, titles are not cut", "Round Mod" in lines and lines.count("Lock Next") == 2 and lines.count("After Defeat") == 2
 
     g = game({2: "go", 5: "form"})
     g.hold_right()
