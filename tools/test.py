@@ -538,7 +538,7 @@ infinifusion.tick.on(function()
     for i, about in ipairs { {}, { title = "" }, with { type = "slider" }, with { default = 3 }, with { type = "number", default = 1 },
             with { type = "number", default = 9, min = 1, max = 5 }, with { type = "choice", default = "a", choices = {} },
             with { type = "choice", default = "a", choices = { "b" } }, with { type = "number", default = 1, min = 0, max = 5, step = 0 },
-            { title = "t", items = { base, base } }, { title = "t", version = 2 }, { title = "t", author = 2 }, { title = "t", author = " " }, with { enabled_by = "x" }, with { enabled_by = "none" },
+            { title = "t", items = { base, base } }, { title = "t", version = 2 }, { title = "t", author = 2 }, { title = "t", author = " " }, with { enabled_by = "x" }, with { enabled_by = "none" }, with { disabled_by = "x" }, with { disabled_by = "none" }, with { disabled_by = true },
             with { enabled_by = true }, { title = "t", items = { { name = "n", type = "number", title = "n", default = 1, min = 0, max = 5 }, with { enabled_by = "n" }.items[1] } },
             { title = "t", items = { base, { name = "y", type = "toggle", title = "y", default = true, enabled_by = "x" }, { name = "z", type = "screen", title = "z", enabled_by = "y" } } } } do
         local ok, why = pcall(menu.register, "bad", about)
@@ -556,7 +556,7 @@ infinifusion.tick.on(function()
     end
 end)""")
 b.wait()
-ok("A wrong registration is refused with a reason", b.log.count("refused: ") == 18 and "TAKEN" not in b.log and "bad: item 1 (x): type must be" in b.log)
+ok("A wrong registration is refused with a reason", b.log.count("refused: ") == 21 and "TAKEN" not in b.log and "bad: item 1 (x): type must be" in b.log)
 b.press("F8", "Up", "Up")
 ok("The selected row is visible in a long list", "> MOD30" in b.text and "MCM Settings" in b.text and "MOD1\n" not in b.text)
 b.press("Enter", "Up", "Up")
@@ -638,6 +638,67 @@ f.lua.execute('for _, w in pairs(WINDOWS) do w[2] = "Hidden" end')
 f.start(ROOT / "build" / "yayoi-mcm")
 ok("Reloaded while open, the party does not stay hidden", (f.wait(), f.covers)[1] == {"SelfHitTestInvisible"})
 f.press("F8")
+
+# not selectable while another item is on
+SHUT = """
+infinifusion.tick.on(function()
+    if done then return end
+    done = true
+    local menu = infinifusion.mod("makiyayoi.yayoi-mcm")
+    menu.changed.on("post", function(call) if call.arguments[1] == "shut" then infinifusion.log("told " .. call.arguments[2] .. "=" .. tostring(call.arguments[3])) end end)
+    menu.pressed.on("post", function() infinifusion.log("told pressed") end)
+    local now = menu.register("shut", { title = "Shut", items = {
+        { name = "on", type = "toggle", title = "Enabled", default = true },
+        { name = "auto", type = "toggle", title = "Auto", default = false, enabled_by = "on" },
+        { name = "next", type = "toggle", title = "Next", default = false, enabled_by = "on", disabled_by = "auto" },
+        { name = "size", type = "number", title = "Size", default = 3, min = 0, max = 9, disabled_by = "auto" },
+        { name = "key", type = "key", title = "Key", default = "K", disabled_by = "auto" },
+        { name = "last", type = "toggle", title = "Last", default = false } } })
+    infinifusion.log("first " .. tostring(now.next))
+end)"""
+
+
+def rows_of(game):
+    return [row(game.text, name) for name in ("Enabled", "Auto", "Next", "Size", "Last")]
+
+
+f = Game()
+f.start(ROOT / "build" / "yayoi-mcm")
+client(f, "shut", SHUT)
+f.wait()
+f.press("F8", "Enter", "Down", "Down", "Enter", "Up")
+f.wait()
+ok("disabled_by: while the other one is off, all can be changed", rows_of(f) == [(False, "On"), (True, "Off"), (False, "On"), (False, "3"), (False, "Off")] and dim(f) == set() and "told next=true" in f.log)
+n = f.log.count("told next")
+f.press("Enter")
+f.wait()
+ok("disabled_by: turned on, they are dimmed, and a toggle looks off", rows_of(f) == [(False, "On"), (True, "On"), (False, "Off"), (False, "3"), (False, "Off")] and dim(f) == {"Next", "Off", "Size", "3", "<", ">", "Key", "[ K ]"})
+point(f, -284 + 520 + 5, -314 + 31 * 2 + 5)
+f.press("LeftMouseButton")
+f.wait()
+ok("disabled_by: its value is kept, and a click changes nothing", f.log.count("told next") == n and f.g.save_state()["makiyayoi.yayoi-mcm"]["values"]["shut"]["next"] is True)
+f.press("Down")
+ok("disabled_by: Down skips them", row(f.text, "Last")[0])
+state_on = f.g.save_state()
+f.press("F8")
+f.wait(12)
+f.press("K")
+f.wait()
+ok("disabled_by: a key does not work meanwhile", "told pressed" not in f.log)
+f.press("F8", "Enter", "Down", "Enter")
+f.wait()
+ok("disabled_by: turned off again, the value from before is back", rows_of(f)[1:3] == [(True, "Off"), (False, "On")] and dim(f) == set())
+f.press("Enter", "Up", "Enter")
+f.wait()
+ok("disabled_by: together with enabled_by", rows_of(f)[:3] == [(True, "Off"), (False, "On"), (False, "Off")] and {"Auto", "Next", "Size"} <= dim(f))
+f.press("Enter", "Down", "Enter", "Down")
+was = row(f.text, "Next")[0]
+f.g.load_state(state_on)
+f.wait()
+f.press("F8", "Enter")
+f.wait()
+ok("disabled_by: a save in which it is on, loaded while such an item is selected", was and not row(f.text, "Next")[0] and row(f.text, "Next")[1] == "Off")
+ok("disabled_by: no errors logged", not re.search(r'"\]:\d+:|cannot|unknown', f.log))
 f.lua.execute("WINDOWS = {}")
 f.press("F8")
 f.wait()
@@ -1303,7 +1364,7 @@ for backwards in (False, True):
     ok("Screen: a changed open key is passed on" + way, both and o.text == "" and o.free)
     ok("Screen: no errors logged" + way, not re.search(r'"\]:\d+:|cannot|unknown', o.log))
 
-# mods written in the ways of 1.0 keep working (docs/COMPATIBILITY.md)
+# mods written in the ways of earlier versions keep working (docs/COMPATIBILITY.md)
 for folder in sorted((ROOT / "tools" / "compat").iterdir()):
     z, me = Game(), json.loads((folder / "mod.json").read_text(encoding="utf-8"))["id"]
     z.start(ROOT / "build" / "yayoi-mcm")
@@ -1315,6 +1376,8 @@ for folder in sorted((ROOT / "tools" / "compat").iterdir()):
         return bool(re.search(rf"^{re.escape(me)}: {re.escape(what)}$", z.log, re.M))
     z.press("F8", "Enter")
     fine = [row(z.text, "On") == (True, "On"), row(z.text, "Size") == (False, "150%"), row(z.text, "Color")[1] == "[ White ]", row(z.text, "List")[1] == "None"]
+    if "110" in me:
+        fine += [row(z.text, "Extra") == (False, "Off")]
     z.press("Down", "Right", "Down", "Right", "Down", "Down", "Enter")
     z.wait()
     fine += [told("change size=155"), told("change color=gold"), row(z.text, "Speed") == (True, "4")]
@@ -1348,7 +1411,7 @@ for folder in sorted((ROOT / "tools" / "compat").iterdir()):
         z.press("R", "BackSpace")
         z.wait()
         fine += [told("change demon="), row(z.text, "Demon") == (True, "Nobody"), row(z.text, "Word") == (False, "one")]
-    ok(f"The ways of 1.0 work: {folder.name}", all(fine))
+    ok(f"The earlier ways work: {folder.name}", all(fine))
     if not all(fine):
         print("     ", fine)
 

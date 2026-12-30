@@ -61,7 +61,7 @@ Close the game and delete the `yayoi-mcm` folder from `Project\Content\Paks\~mod
 ## Good to know
 
 - **Reset All** puts all settings of that mod back to their defaults. If a mod is off by default, this turns it off
-- You can't change dimmed items until you turn on the item they depend on, such as **Enabled**
+- You can't change dimmed items. Most of them need another item to be on, such as **Enabled**. Some have no use while another item is on
 - If a mod's name is red, its settings couldn't be added. Select it to see why, and let the author of that mod know
 - `(shared)` next to a key means something else uses it too
 - The menu opens only on the field, not in menus or conversations

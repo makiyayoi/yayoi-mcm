@@ -123,7 +123,7 @@ A `choice` opens a list, which scrolls when there are more than seven. The `titl
 
 - Choosing it waits for a key and takes the next one pressed. Esc sets no key, Backspace cancels. Keyboard only: no mouse or gamepad buttons
 - The menu watches the key and sends `pressed` (`on_press` in `mcm.lua`), so you do not have to check keys yourself. It comes once per press and does not repeat while the key is held
-- It is sent only while the player controls the character on the field, not in menus, conversations, battles or this menu. Items whose `enabled_by` is off, and items on a page that cannot be opened, send nothing
+- It is sent only while the player controls the character on the field, not in menus, conversations, battles or this menu. Items whose `enabled_by` is off or whose `disabled_by` is on, and items on a page that cannot be opened, send nothing
 - When a `key` of another mod, or a control of the game on the field, uses the same key, the menu names it and asks. The player can use the key anyway, and then both happen.
   If the defaults already clash, the value shows `(shared)`. **Keys that a mod checks itself, without this menu, cannot be found**
 - Names you can use (the key names of Unreal): `A` to `Z`, `Zero` to `Nine`, `NumPadZero` to `NumPadNine`, `F1` to `F12` (not F6 and F8), `Add` `Subtract` `Multiply` `Divide` `Decimal` (on the number pad),
@@ -147,6 +147,18 @@ With `enabled_by = "enabled"`, an item is dimmed and cannot be selected or chang
 
 - The value is kept, and `register` and `changed` give the same value as when it is on. What your mod does while it is off is up to you: look at the `toggle`
 - It must name a `toggle` of the same mod, in any order. That `toggle` cannot have `enabled_by` itself
+
+### Not selectable while something is on
+From 1.1.0 on. `disabled_by = "auto"` is the other way round: the item is dimmed while the `toggle` of that `name` is on. For an item that has no use then. Optional, also together with `enabled_by`.
+
+```lua
+{ name = "auto", type = "toggle", title = "Always", default = false, enabled_by = "enabled" },
+{ name = "next", type = "toggle", title = "Sometimes", default = false, enabled_by = "enabled", disabled_by = "auto" },
+```
+
+- A `toggle` shows `Off` while it is dimmed in this way. Its value is kept, `register` and `changed` still give it, and it is shown again afterwards. So look at both: `settings.next and not settings.auto`
+- It must name a `toggle` of the same panel. That `toggle` can have `enabled_by`, but not `disabled_by`
+- 1.0.0 ignores it, so name `"1.1.0"` in `needs`
 
 ### Values that your mod keeps
 Write `value = the current value` on a `toggle`, `number`, `choice`, `key` or `list`, and the menu only shows it and does not save it. For values that your mod keeps itself.

@@ -111,7 +111,7 @@ end
 
 -- The known field names. Others are noted in the log as typing mistakes (not an error).
 local FIELDS = {
-    all = "name type title help page enabled_by", mod = "title version author items", header = "", toggle = "default value",
+    all = "name type title help page enabled_by disabled_by", mod = "title version author items", header = "", toggle = "default value",
     number = "default value min max step unit slider", choice = "default value choices", screen = "value", key = "default value", button = "value confirm", page = "preview empty",
     list = "default value rows none start preview group_title reset_title amount note",
 }
@@ -227,7 +227,7 @@ local function read(id, about)
         end
         if not item.plain and not possible(item, item.default) then bad("default is missing or not possible") end
         if item.type == "key" and from.default == "F8" and id ~= ME then bad("F8 opens this menu, choose another default") end
-        item.enabled_by = from.enabled_by
+        item.enabled_by, item.disabled_by = from.enabled_by, from.disabled_by
         mod.all[i] = item
     end
     for i, item in ipairs(mod.all) do               -- an item with page goes into that page
@@ -248,14 +248,16 @@ local function read(id, about)
     local count = 0
     for _, item in ipairs(mod.all) do if not item.plain and not item.no_default then count = count + 1 end end
     if count > 1 then mod.items[#mod.items + 1] = { name = "", type = "reset", plain = true, title = T.reset, help = RESET_HELP, confirm = T.sure } end
-    for i, item in ipairs(mod.all) do               -- replaces the name with the on / off item itself
-        if item.enabled_by ~= nil then
-            local other
-            for _, x in ipairs(item.home.items) do if x.name == item.enabled_by and x.type == "toggle" and x ~= item then other = x end end
-            if not other or about.items[place_in(mod.all, other)].enabled_by ~= nil then
-                error(("%s: item %d (%s): enabled_by must name a toggle of the same list that has no enabled_by itself"):format(id, i, item.name), 0)
+    for i, item in ipairs(mod.all) do               -- replaces the names with the on / off items themselves
+        for _, field in ipairs { "enabled_by", "disabled_by" } do
+            if item[field] ~= nil then
+                local other
+                for _, x in ipairs(item.home.items) do if x.name == item[field] and x.type == "toggle" and x ~= item then other = x end end
+                if not other or about.items[place_in(mod.all, other)][field] ~= nil then
+                    error(("%s: item %d (%s): %s must name a toggle of the same list that has no %s itself"):format(id, i, item.name, field, field), 0)
+                end
+                item[field] = other
             end
-            item.enabled_by = other
         end
     end
     return mod
@@ -268,8 +270,12 @@ local function value_of(id, item)
     return item.default
 end
 
--- Not selectable while the item in enabled_by is off. The value stays.
-local function usable(id, item) return not item.enabled_by or value_of(id, item.enabled_by) end
+-- Not selectable while the item in enabled_by is off, or the one in disabled_by is on. The value stays.
+local function shut(id, item) return item.disabled_by and value_of(id, item.disabled_by) end
+local function usable(id, item) return (not item.enabled_by or value_of(id, item.enabled_by)) and not shut(id, item) end
+
+-- The value to show. A toggle that another one shuts has no effect, so it looks off.
+local function seen_value(id, item) return not (item.type == "toggle" and shut(id, item)) and value_of(id, item) end
 
 -- Whether the key of a key item works. Not while its whole page is not selectable.
 local function active(id, item) return usable(id, item) and (item.home.type ~= "page" or usable(id, item.home)) end
@@ -446,7 +452,7 @@ local function shown_value(id, item)
     if item.type == "back" or item.type == "reset" or item.type == "header" then return "" end
     if item.plain then return item.value and say(item.value) or item.type == "button" and T.run or T.open end
     if capture == item then return T.asking end
-    local now = value_of(id, item)
+    local now = seen_value(id, item)
     if item.type == "key" then return "[ " .. (now == "" and T.no_key or keymap.show(now)) .. " ]" .. (users(now, item) and T.shared or "") end
     if item.type == "toggle" then return now and T.on or T.off end
     if item.type == "list" then return say(now ~= "" and item.rows[item.places[now]].title or item.none or T.nobody) end
@@ -556,7 +562,7 @@ local function settle()
     if not any then pane = "mods" end
     at = math.max(1, math.min(at, #items))
     local item = items[at]
-    if any and item.type ~= "header" and not usable(chosen, item) then at = place_in(items, item.enabled_by) end
+    if any and item.type ~= "header" and not usable(chosen, item) then at = place_in(items, shut(chosen, item) and item.disabled_by or item.enabled_by) end
     while any and not selectable(chosen, items[at]) do at = at % #items + 1 end
     if drop and (pane ~= "items" or drop.item ~= items[at]) then drop = nil end
     if capture and (pane ~= "items" or capture ~= items[at]) then capture = nil end
@@ -700,7 +706,7 @@ local function draw()
         if item and item.type == "number" then item.bar = slides(item) end
         if item and item.bar then draw_slider(row, y, item, value_of(chosen, item), not item.no_default and item.default or nil, color)
         else screen.remove("^slide %a+ " .. row .. "$") end
-        if toggle then draw_check(row, x, y, value_of(chosen, item), color) else screen.remove("^check %a+ " .. row .. "$") end
+        if toggle then draw_check(row, x, y, seen_value(chosen, item), color) else screen.remove("^check %a+ " .. row .. "$") end
         screen.write("value" .. row, x + (toggle and CHECK.text or 0), y, item and shown_value(chosen, item) or "", TEXT_SIZE, color, PANEL.text)
     end
     local item = pane == "items" and items[at]
