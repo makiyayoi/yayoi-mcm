@@ -17,6 +17,7 @@ Name this mod and its version (1.0.0 or newer) in `needs` in your `mod.json`.
 
 If the menu is missing or too old, Infinifusion does not start your mod. It only writes `left out: it needs makiyayoi.yayoi-mcm 1.0.0 or newer, which is not here` to `infinifusion.log`;
 as far as its documentation says, nothing shows on the screen. **Say in your README and on your download page that the menu is required.**
+If your mod uses something newer than 1.0.0, see "Asking for a newer menu": then the player can read it in the menu instead.
 
 Copy `template/mcm.lua` into the folder of your mod and register in `main.lua`.
 
@@ -38,6 +39,25 @@ settings = require("mcm").register {
 - Read the current value at any time, as in `settings.enabled`. It starts as the default and becomes the remembered value on the next frame
 - Call `register` once. To replace items later, use the functions under "Without mcm.lua" through `require("mcm").menu`
 - If registering fails, your mod keeps running with the defaults. "Finding mistakes" tells how to see why
+
+## Asking for a newer menu
+From 1.1.0. If your mod uses something that 1.0.0 doesn't have, leave `"1.0.0"` in `mod.json`, and give `register` the version that you need.
+
+```lua
+local mcm = require "mcm"
+local settings = mcm.register { id = "author.my-mod", needs = "1.1.0", title = "My Mod", items = { … } }
+
+infinifusion.tick.on(function()
+    if mcm.too_old then return end          -- the menu is too old, so your mod should do nothing
+    -- what your mod does
+end)
+```
+
+- If the menu is too old, your mod is in its list with `Needs Yayoi MCM 1.1.0` instead of the settings. This also works in 1.0.0, because `mcm.lua` takes care of it there
+- Your mod still runs then, with the defaults. So look at `mcm.too_old` before you do anything. It is set in the first frame
+- Without `needs`, 1.0.0 or newer is enough. Mods made for 1.0.0 don't have to change
+- You need the `mcm.lua` of 1.1.0. Without `mcm.lua`, give `needs` to `menu.register` too: a menu that is too old gives an error, but 1.0.0 only ignores the field. `menu.version()` gives the version as a text, and is an error in 1.0.0
+- If the menu isn't installed at all, nothing shows on the screen, as before
 
 ## Finding mistakes
 - **Mistakes that stop the registration** (no `min`, a `default` out of range and so on): the name of your mod is red in the menu, and selecting it shows the reason. It is in `infinifusion.log` too.
@@ -158,7 +178,7 @@ From 1.1.0 on. `disabled_by = "auto"` is the other way round: the item is dimmed
 
 - A `toggle` shows `Off` while it is dimmed in this way. Its value is kept, `register` and `changed` still give it, and it is shown again afterwards. So look at both: `settings.next and not settings.auto`
 - It must name a `toggle` of the same panel. That `toggle` can have `enabled_by`, but not `disabled_by`
-- 1.0.0 ignores it, so name `"1.1.0"` in `needs`
+- 1.0.0 ignores it, so [ask for 1.1.0](#asking-for-a-newer-menu)
 
 ### Values that your mod keeps
 Write `value = the current value` on a `toggle`, `number`, `choice`, `key` or `list`, and the menu only shows it and does not save it. For values that your mod keeps itself.

@@ -1,4 +1,4 @@
--- mcm.lua: a small helper for yayoi-mcm (Yayoi MCM) 1.0.0 or newer.
+-- mcm.lua: a small helper for yayoi-mcm (Yayoi MCM) 1.0.0 or newer. This is the one of 1.1.0.
 -- Copy this file into the folder of your mod. You do not have to change it. How to use it: main.lua beside it.
 -- SPDX-License-Identifier: MIT
 -- Copyright (c) 2026 makiyayoi
@@ -9,11 +9,36 @@ local VALUED = { toggle = true, number = true, choice = true, key = true, list =
 
 -- about: what the menu's register takes, and also
 --   id                      the id in your mod.json
+--   needs                   optional: the lowest version of the menu that will do, such as "1.1.0". With an older one the player sees that in
+--                           the menu, nothing is registered, and mcm.too_old is true from the first frame on: then your mod should do nothing
 --   on_change(name, value)  a setting is now another one: the player changed it, or loaded a save.
 --                           For a "list" that has a value of your own, also when the player chooses the same row again
 --   on_open(name, pad, key, key_text)  the player chose an item of the type "screen". key opens the menu, close your screen with it too
 --   on_press(name, pad)     the player chose an item of the type "button", or pressed the key of one of the type "key"
 --   on_adjust(name, row, amount)  the player changed the number of a row, in an item of the type "list"
+local OLD_HELP = { ja = "この MOD には Yayoi MCM %s 以上が必要 (いまは %s)\nYayoi MCM を新しくすると使える", en = "This mod needs Yayoi MCM %s or newer. You have %s\nUpdate Yayoi MCM to use it",
+                   ko = "이 MOD에는 Yayoi MCM %s 이상이 필요합니다 (현재 %s)\nYayoi MCM을 업데이트하면 사용할 수 있습니다",
+                   ["zh-Hans"] = "此 MOD 需要 Yayoi MCM %s 或更新版本 (当前为 %s)\n请更新 Yayoi MCM", ["zh-Hant"] = "此 MOD 需要 Yayoi MCM %s 或更新版本 (目前為 %s)\n請更新 Yayoi MCM" }
+
+-- Whether the version a comes before b: numbers with dots, 1.10 is newer than 1.9.
+local function older(a, b)
+    local left, right = a:gmatch("%d+"), b:gmatch("%d+")
+    while true do
+        local x, y = left(), right()
+        if not x and not y then return false end
+        x, y = tonumber(x or 0), tonumber(y or 0)
+        if x ~= y then return x < y end
+    end
+end
+
+-- The menu 1.0.0 knows nothing about needs, so it gets one row that tells it instead of the settings.
+local function only_a_row(about, have)
+    local help = {}
+    for language, text in pairs(OLD_HELP) do help[language] = text:format(about.needs, have) end
+    return { title = about.title, version = about.version, author = about.author,
+             items = { { name = "mcm_too_old", type = "button", title = "Needs Yayoi MCM " .. about.needs, help = help } } }
+end
+
 -- Gives a table with the settings by name. It has the defaults at first, and always what counts now. Call this once.
 function mcm.register(about)
     local menu, id = mcm.menu, about.id
@@ -52,7 +77,7 @@ function mcm.register(about)
     local function pass(event, fn)
         if not fn then return end
         event.on("post", function(call)
-            if call.arguments[1] == id then fn(table.unpack(call.arguments, 2, 5)) end
+            if call.arguments[1] == id and not mcm.too_old then fn(table.unpack(call.arguments, 2, 5)) end
         end)
     end
     pass(menu.open_screen, about.on_open)
@@ -62,7 +87,12 @@ function mcm.register(about)
     infinifusion.tick.on(function()
         if tried then return end
         tried = true
-        local fine, now = pcall(menu.register, id, sent)
+        local knows, have = pcall(function() return menu.version() end)     -- 1.0.0 cannot tell its version
+        if not knows or type(have) ~= "string" then knows, have = false, "1.0.0" end
+        mcm.too_old = type(about.needs) == "string" and older(have, about.needs)
+        if not knows then sent.needs = nil end
+        local fine, now = pcall(menu.register, id, mcm.too_old and not knows and only_a_row(about, have) or sent)
+        if mcm.too_old then infinifusion.log("this needs Yayoi MCM " .. about.needs .. " or newer, but the one here is " .. have); return end
         if not fine then infinifusion.log("not in the settings menu: " .. tostring(now)); return end
         registered = true
         take(now)

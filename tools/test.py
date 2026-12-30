@@ -1358,15 +1358,25 @@ t.press("F8", "Enter")
 ok("The template works as it is", "registered author.my-mod, 1 items" in t.log and row(t.text, "Enabled") == (True, "On"))
 
 
-def helper(items, more=""):
+def newest(x):
+    x.start(ROOT / "build" / "yayoi-mcm")
+
+
+def without(x):                         # like 1.0.0, which cannot tell its version
+    x.g.HIDE = "version"
+    newest(x)
+
+
+def helper(items, more="", menu=newest):
     text = (ROOT / "template" / "mcm.lua").read_text(encoding="utf-8")
     code = """settings = require("mcm").register { id = "help", title = "Help", items = %s, %s
         on_change = function(name, value) infinifusion.log("change " .. name .. "=" .. tostring(value) .. "/" .. tostring(settings[name])) end,
         on_open = function(name, pad) infinifusion.log("open " .. name .. " " .. tostring(pad)) end,
         on_press = function(name, pad) infinifusion.log("press " .. name .. " " .. tostring(pad)) end, on_chnage = function() end }
-        infinifusion.log("first " .. tostring(settings.a))""" % (items, more)
+        infinifusion.log("first " .. tostring(settings.a))
+        infinifusion.tick.on(function() _G.TOO_OLD = require("mcm").too_old end)""" % (items, more)
     x = Game()
-    x.start(ROOT / "build" / "yayoi-mcm")
+    menu(x)
     x.g.start("help", lambda file: {"main.lua": code, "mcm.lua": text}.get(file), x.lua.table("makiyayoi.yayoi-mcm"))
     return x
 
@@ -1634,6 +1644,41 @@ if (NAVI / "build" / "any-demon-navi").is_dir():
     ok("Without the menu, Any Demon Navi does not start, and neither F8 nor holding opens anything", started is False and d.text == "" and d.free)
 else:
     print("     skipped the tests together with any-demon-navi (no folder or no build/)")
+
+# a mod that needs a newer menu
+HAVE = json.loads((ROOT / "build" / "yayoi-mcm" / "mod.json").read_text(encoding="utf-8"))["version"]
+NEW = '{ { name = "a", type = "toggle", title = "A", default = true }, { name = "z", type = "hologram", title = "Z" } }'
+PLAIN = '{ { name = "a", type = "toggle", title = "A", default = true } }'
+
+
+def after(x):
+    x.wait()
+    x.press("F8")
+    return x.g.TOO_OLD
+
+
+for needs, fits in ((HAVE, True), ("1.0.0", True), ("1", True), ("1.0", True), (HAVE + ".1", False), ("1.10.0", False), ("2", False)):
+    x = helper(PLAIN, f'needs = "{needs}",')
+    old = after(x)
+    ok(f"needs {needs}: " + ("fits" if fits else "too old"), old == (not fits) and ("registered help" in x.log) == fits and (f"Needs Yayoi MCM {needs}" in x.text) != fits)
+x = helper(NEW, 'needs = "9.0.0",')
+after(x)
+ok("Too old: the menu says so in the place of the mistake, in red", "Needs Yayoi MCM 9.0.0" in x.text and f"9.0.0 以上が必要 (いまは {HAVE})" in x.text and "Registration Error" not in x.text
+   and "Tell its author" not in x.text and "but the one here is " + HAVE in x.log)
+x = helper(PLAIN)
+ok("Without needs any menu will do", after(x) is False and "registered help" in x.log)
+x = helper(PLAIN, 'needs = "new",')
+after(x)
+ok("needs must be a version", "Registration Error" in x.text and "needs must be a version" in x.text)
+x = helper(NEW, 'needs = "1.1.0",', menu=without)
+old = after(x)
+x.press("Enter")
+ok("In 1.0.0 there is one row that says so", old is True and row(x.text, "Needs Yayoi MCM 1.1.0") and "1.1.0 以上が必要 (いまは 1.0.0)" in x.text and "Registration Error" not in x.text)
+x.press("Enter")
+x.wait()
+ok("Its button does not reach the mod", "press mcm" not in x.log)
+x = helper(PLAIN, 'needs = "1.0.0",', menu=without)
+ok("In 1.0.0 a mod that needs 1.0.0 has its settings", after(x) is False and row(x.text, "A") and "unknown field" not in x.log)
 
 # notices
 NOTICE = """
