@@ -176,11 +176,16 @@ def check():
     g.hold_right()
     g.wait()
     yield "Radial: the settings can always be reached, even if every place is taken", "MCM" in g.text and g.text.count("Start Now") == 7
-    g = game({1: "enabled", 2: "go"})
-    g.hold_right()
-    stick(g, 1)
-    g.wait()
-    yield "Radial: Yayoi MCM takes the first free place if it is nowhere", g.text.count("MCM") == 2 and g.text.count("Start Now") == 1
+    for label, places, right in (("an item saved there moves to the first free place", {1: "enabled", 2: "go", 5: "menu"}, "Round Mod"),
+                                 ("an empty top does not matter", {1: "none", 3: "enabled"}, "Round Mod")):
+        g = game(places)
+        g.hold_right()
+        stick(g, 0, 1)
+        g.wait()
+        top = g.text.count("MCM") == 2 and g.text.count(right) == 1
+        stick(g, 1)
+        g.wait()
+        yield f"Radial: Yayoi MCM is always at the top, {label}", top and g.text.count("MCM") == 1 and g.text.count(right) == 2
     g = game({2: "gone.mod/item"})
     g.hold_right()
     kept = g.g.save_state()[ME]["values"][ME]["radial_2"]
@@ -252,9 +257,12 @@ def check():
     g = game()                      # the settings: MCM Settings is the last mod, Radial Menu its last page
     g.press("F8", "Down", "Enter", "Down", "Down", "Down", "Enter")
     good = "MCM Settings - Radial Menu" in g.text and "Up Right" in g.text
-    g.press("Down", "Down", "Enter")
-    listed = "MCM Settings - Up Right" in g.text and "Round Mod  Start Now" in g.text and "Round Mod  Enabled" in g.text and "Secret" not in g.text and "Size" not in g.text
-    g.press("Down", "Down", "Down", "Down", "Enter", "BackSpace")
+    fixed = "Yayoi MCM (Fixed)" in g.text
+    g.press("Down")
+    yield "Radial: the top is shown as fixed and cannot be selected", fixed and "> Up Right" in g.text
+    g.press("Enter")
+    listed = "MCM Settings - Up Right" in g.text and "Round Mod  Start Now" in g.text and "Round Mod  Enabled" in g.text and "Secret" not in g.text and "Size" not in g.text and g.text.count("Yayoi MCM") == 2
+    g.press("Down", "Down", "Down", "Enter", "BackSpace")
     yield "Radial: a place shows the mod and the item", "Round Mod - Start Now" in g.text
     yield "Radial: places are filled in MCM Settings", good and listed and g.g.save_state()[ME]["values"][ME]["radial_2"] == f"{MOD}/go"
     g.press("F8")

@@ -29,7 +29,7 @@ Press F8 on the field (Da'at). If the menu opens, it's working.
 
 ## How to use
 
-1. On the field, press F8 or hold D-pad Right (with a [radial menu](#radial-menu), then select Yayoi MCM)
+1. On the field, press F8 or hold D-pad Right. If you use the [radial menu](#radial-menu), select Yayoi MCM at its top
 2. Select a mod on the left, then change its settings on the right
 3. Save your game to keep the changes
 
@@ -56,7 +56,7 @@ To set a key, press Enter on the item and then the key. Esc removes the key, Bac
 Hold D-pad Right for a round menu with eight places. At first only Yayoi MCM is in it, so the settings open right away. To add more:
 
 1. Open **MCM Settings** and select **Radial Menu**
-2. Select a direction and choose what goes there, such as the formation of Demon Followers
+2. Select a direction and choose what goes there, such as the formation of Demon Followers. The top is always Yayoi MCM
 
 | | Gamepad (Xbox names) | Keyboard and mouse |
 |---|---|---|

@@ -228,7 +228,7 @@ A list to choose from, which may have hundreds of rows. Unlike a `choice` it ope
 See "Selected Demon" of any-demon-navi (`src/menu.lua`).
 
 ## The radial menu
-From 1.1.0. Holding D-pad Right opens a round menu with eight places, once the player has put something there in MCM Settings. There is nothing to call: the items you register can be put there as they are, those of mods for 1.0.0 too.
+From 1.1.0. Holding D-pad Right opens a round menu with eight places, once the player has put something there in MCM Settings. The top is always Yayoi MCM, the other seven are free. There is nothing to call: the items you register can be put there as they are, those of mods for 1.0.0 too.
 
 | type | What choosing it there does |
 |---|---|

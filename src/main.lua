@@ -273,9 +273,9 @@ local function value_of(id, item)
     return item.default
 end
 
--- Not selectable while the item in enabled_by is off, or the one in disabled_by is on. The value stays.
+-- Not selectable while the item in enabled_by is off, or the one in disabled_by is on, and never if it is fixed (only in this mod). The value stays.
 local function shut(id, item) return item.disabled_by and value_of(id, item.disabled_by) end
-local function usable(id, item) return (not item.enabled_by or value_of(id, item.enabled_by)) and not shut(id, item) end
+local function usable(id, item) return not item.fixed and (not item.enabled_by or value_of(id, item.enabled_by)) and not shut(id, item) end
 
 -- The value to show. A toggle that another one shuts has no effect, so it looks off.
 local function seen_value(id, item) return not (item.type == "toggle" and shut(id, item)) and value_of(id, item) end
@@ -402,9 +402,10 @@ local LONG = { name = "long_press", type = "number", default = 0.5, min = 0.3, m
                help = { ja = "十字キー右を何秒押し続けると、この画面が開くか", en = "How long to hold D-pad Right to open this screen",
                         ko = "십자 키 오른쪽을 몇 초 동안 누르면 이 화면이 열리는지 정합니다",
                         ["zh-Hans"] = "按住十字键右多少秒后打开此画面", ["zh-Hant"] = "按住十字鍵右多少秒後開啟此畫面" } }
--- The radial menu: a page with its key and its eight places. What can be put there is found out when it is needed (offer_places).
+-- The radial menu: a page with its key and its eight places. The first one is always this screen itself, so that a gamepad can get back to the settings.
+-- What can be put into the others is found out when it is needed (offer_places).
 local PLACES = { "Up", "Up Right", "Right", "Down Right", "Down", "Down Left", "Left", "Up Left" }
-local MENU, NOTHING = "menu", "none"        -- in a place: this screen itself, or nothing. Others are "id of the mod/name of the item"
+local MENU, NOTHING = "menu", "none"        -- in a place: this screen itself (only the first), or nothing. Others are "id of the mod/name of the item"
 local RADIAL = {
     { name = "radial", type = "page", title = "Radial Menu",
       help = { ja = "十字キー右の長押しで開く円いメニューに、よく使う操作を置く\n何も足さなければ、長押しでこの画面が開く", en = "Put what you use often into a round menu, opened by holding D-pad Right\nWith nothing added, holding it opens this screen",
@@ -413,11 +414,12 @@ local RADIAL = {
     { name = "radial_key", type = "key", default = "", title = "Keyboard Key", page = "radial",
       help = { ja = "キーボードで円いメニューを開くキー\nマウスの向きで選び、クリックで決定する", en = "The key that opens the round menu on a keyboard\nPoint with the mouse and click",
                ko = "키보드로 원형 메뉴를 여는 키\n마우스 방향으로 고르고 클릭으로 결정합니다", ["zh-Hans"] = "用键盘打开圆形菜单的按键\n用鼠标方向选择，点击确定", ["zh-Hant"] = "用鍵盤開啟圓形選單的按鍵\n用滑鼠方向選擇，點擊確定" } } }
-for i, title in ipairs(PLACES) do
-    RADIAL[#RADIAL + 1] = { name = "radial_" .. i, type = "list", title = title, page = "radial", default = i == 1 and MENU or NOTHING, group_title = "Mod",
-        rows = { { value = NOTHING, title = "Empty" }, { value = MENU, title = T.title } },
-        help = { ja = "この向きに置く操作\nYayoi MCM をどこにも置かないと、空いた所に出る", en = "What is in this direction\nIf Yayoi MCM is nowhere, it takes a free place",
-                 ko = "이 방향에 넣을 조작\nYayoi MCM을 어디에도 넣지 않으면 빈 곳에 나옵니다", ["zh-Hans"] = "放在此方向的操作\n若未放置 Yayoi MCM，它会出现在空位", ["zh-Hant"] = "放在此方向的操作\n若未放置 Yayoi MCM，它會出現在空位" } }
+RADIAL[#RADIAL + 1] = { name = "radial_1", type = "screen", title = PLACES[1], page = "radial", value = T.title .. " (Fixed)" }
+for i = 2, #PLACES do
+    RADIAL[#RADIAL + 1] = { name = "radial_" .. i, type = "list", title = PLACES[i], page = "radial", default = NOTHING, group_title = "Mod",
+        rows = { { value = NOTHING, title = "Empty" } },
+        help = { ja = "この向きに置く操作\n真上は、いつも Yayoi MCM", en = "What is in this direction\nThe top is always Yayoi MCM",
+                 ko = "이 방향에 넣을 조작\n맨 위는 항상 Yayoi MCM입니다", ["zh-Hans"] = "放在此方向的操作\n正上方始终是 Yayoi MCM", ["zh-Hant"] = "放在此方向的操作\n正上方始終是 Yayoi MCM" } }
 end
 add(ME, { title = "MCM Settings", version = "{VERSION}", author = "makiyayoi", items = {
     { name = "open_key", type = "key", default = "F8", title = "Open Key",
@@ -427,9 +429,10 @@ add(ME, { title = "MCM Settings", version = "{VERSION}", author = "makiyayoi", i
     LONG, NOTIFY, table.unpack(RADIAL) } })
 local OPEN = mods[ME].all[1]
 OPEN.needed = true                  -- without a key the keyboard could not open the screen any more
-local WHEEL_KEY, SPOTS = nil, {}    -- the key of the radial menu, and the items that say what is in its eight places
+local WHEEL_KEY, SPOTS = nil, {}    -- the key of the radial menu, and the items that say what is in its places { [2..8] = item }
 for _, item in ipairs(mods[ME].all) do
-    if item.name == "radial_key" then WHEEL_KEY = item elseif item.type == "list" then SPOTS[#SPOTS + 1] = item end
+    local place = tonumber(item.name and item.name:match("^radial_(%d)$"))
+    if item.name == "radial_key" then WHEEL_KEY = item elseif place == 1 then item.fixed = true elseif place then SPOTS[place] = item end
 end
 
 local function try(what, ...)
@@ -527,7 +530,7 @@ end
 
 -- Fills the lists of the eight places with the items of all mods that are here now.
 local function offer_places()
-    local rows = { { value = NOTHING, title = "Empty" }, { value = MENU, title = T.title } }
+    local rows = { { value = NOTHING, title = "Empty" } }
     for _, id in ipairs(order) do
         for _, item in ipairs(id ~= ME and mods[id].all or {}) do
             if IN_WHEEL[item.type] and item.radial ~= false then
@@ -537,25 +540,22 @@ local function offer_places()
     end
     local places = {}
     for i, row in ipairs(rows) do places[row.value] = i end
-    for _, spot in ipairs(SPOTS) do spot.rows, spot.places, spot.grouped = rows, places, true end
+    for _, spot in pairs(SPOTS) do spot.rows, spot.places, spot.grouped = rows, places, true end
 end
 
 -- What is in the eight places now: { [1..8] = MENU or { id =, item = } or nil }, and whether there is more than this screen itself.
 local function wheel_entries()
-    local out, more, menu, free = {}, false, false, nil
-    for i, spot in ipairs(SPOTS) do
+    local out, more = { MENU }, false
+    for i, spot in pairs(SPOTS) do
         local value = value_of(ME, spot)
-        if value == MENU then out[i], menu = MENU, true
-        elseif value ~= NOTHING then
+        if value ~= NOTHING then
             for _, id in ipairs(order) do
                 for _, item in ipairs(mods[id].all) do
                     if item.name and id .. "/" .. item.name == value then out[i], more = { id = id, item = item }, true end
                 end
             end
         end
-        if not out[i] then free = free or i end
     end
-    if not menu then out[free or 1] = MENU end      -- otherwise a gamepad could never get back to the settings
     return out, more
 end
 
@@ -662,7 +662,7 @@ local function settle()
     if not any then pane = "mods" end
     at = math.max(1, math.min(at, #items))
     local item = items[at]
-    if any and item.type ~= "header" and not usable(chosen, item) then at = place_in(items, shut(chosen, item) and item.disabled_by or item.enabled_by) end
+    if any and item.type ~= "header" and not usable(chosen, item) then at = place_in(items, shut(chosen, item) and item.disabled_by or item.enabled_by) or at end
     while any and not selectable(chosen, items[at]) do at = at % #items + 1 end
     if drop and (pane ~= "items" or drop.item ~= items[at]) then drop = nil end
     if capture and (pane ~= "items" or capture ~= items[at]) then capture = nil end
@@ -887,6 +887,17 @@ local function close_wheel()
     try("resume", game.resume)
 end
 
+-- Test builds of 1.1.0 let the player put something else at the top. It goes to the first free place, and this screen is nowhere else.
+local function free_top()
+    local own = values[ME]
+    if not own then return end
+    local top = own.radial_1
+    own.radial_1 = nil
+    for i in pairs(SPOTS) do if own["radial_" .. i] == MENU then own["radial_" .. i] = nil end end
+    if top == nil or top == MENU or top == NOTHING then return end
+    for i = 2, #PLACES do if not own["radial_" .. i] then own["radial_" .. i] = top; return end end
+end
+
 save.loaded.on(function()
     if open then close() end
     close_wheel()
@@ -895,6 +906,7 @@ save.loaded.on(function()
         values[id] = {}
         for name, value in pairs(own) do values[id][name] = value end
     end
+    free_top()
     for _, id in ipairs(order) do tell_all(id) end
 end)
 
