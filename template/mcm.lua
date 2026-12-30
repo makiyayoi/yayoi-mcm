@@ -16,9 +16,8 @@ local VALUED = { toggle = true, number = true, choice = true, key = true, list =
 --   on_open(name, pad, key, key_text)  the player chose an item of the type "screen". key opens the menu, close your screen with it too
 --   on_press(name, pad)     the player chose an item of the type "button", or pressed the key of one of the type "key"
 --   on_adjust(name, row, amount)  the player changed the number of a row, in an item of the type "list"
-local OLD_HELP = { ja = "この MOD には Yayoi MCM %s 以上が必要 (いまは %s)\nYayoi MCM を新しくすると使える", en = "This mod needs Yayoi MCM %s or newer. You have %s\nUpdate Yayoi MCM to use it",
-                   ko = "이 MOD에는 Yayoi MCM %s 이상이 필요합니다 (현재 %s)\nYayoi MCM을 업데이트하면 사용할 수 있습니다",
-                   ["zh-Hans"] = "此 MOD 需要 Yayoi MCM %s 或更新版本 (当前为 %s)\n请更新 Yayoi MCM", ["zh-Hant"] = "此 MOD 需要 Yayoi MCM %s 或更新版本 (目前為 %s)\n請更新 Yayoi MCM" }
+local UPDATE = { ja = "Yayoi MCM を新しくすると使える", en = "Update Yayoi MCM to use this mod", ko = "Yayoi MCM을 업데이트하면 사용 가능",
+                 ["zh-Hans"] = "更新 Yayoi MCM 后即可使用", ["zh-Hant"] = "更新 Yayoi MCM 後即可使用" }
 
 -- Whether the version a comes before b: numbers with dots, 1.10 is newer than 1.9.
 local function older(a, b)
@@ -31,12 +30,10 @@ local function older(a, b)
     end
 end
 
--- The menu 1.0.0 knows nothing about needs, so it gets one row that tells it instead of the settings.
-local function only_a_row(about, have)
-    local help = {}
-    for language, text in pairs(OLD_HELP) do help[language] = text:format(about.needs, have) end
+-- The menu 1.0.0 knows nothing about needs, so it gets two headings that tell it instead of the settings. They cannot be selected, so nothing looks like a button.
+local function only_a_note(about, have)
     return { title = about.title, version = about.version, author = about.author,
-             items = { { name = "mcm_too_old", type = "button", title = "Needs Yayoi MCM " .. about.needs, help = help } } }
+             items = { { type = "header", title = ("Needs Yayoi MCM %s (you have %s)"):format(about.needs, have) }, { type = "header", title = UPDATE } } }
 end
 
 -- Gives a table with the settings by name. It has the defaults at first, and always what counts now. Call this once.
@@ -91,7 +88,7 @@ function mcm.register(about)
         if not knows or type(have) ~= "string" then knows, have = false, "1.0.0" end
         mcm.too_old = type(about.needs) == "string" and older(have, about.needs)
         if not knows then sent.needs = nil end
-        local fine, now = pcall(menu.register, id, mcm.too_old and not knows and only_a_row(about, have) or sent)
+        local fine, now = pcall(menu.register, id, mcm.too_old and not knows and only_a_note(about, have) or sent)
         if mcm.too_old then infinifusion.log("this needs Yayoi MCM " .. about.needs .. " or newer, but the one here is " .. have); return end
         if not fine then infinifusion.log("not in the settings menu: " .. tostring(now)); return end
         registered = true
