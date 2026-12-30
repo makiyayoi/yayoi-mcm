@@ -17,6 +17,8 @@ local KEYS = {                      -- All but menu and pad_menu work only while
     left = { "Left", "Gamepad_DPad_Left" }, right = { "Right", "Gamepad_DPad_Right" },
     pad_menu = { "Gamepad_DPad_Right" },            -- held to open the radial menu, or this screen if nothing else is in it
     reset = { "R", "Gamepad_FaceButton_Left" },     -- puts the selected item back to its default
+    previous = { "MouseScrollUp", "Gamepad_LeftShoulder" }, next = { "MouseScrollDown", "Gamepad_RightShoulder" },      -- another wheel, in the radial menu
+    shoulders = { "Gamepad_LeftShoulder", "Gamepad_RightShoulder" },
     smaller = { "F9", "Gamepad_LeftShoulder" }, bigger = { "F10", "Gamepad_RightShoulder" },      -- the number of a row in a long list (list)
     pad_back = { "Gamepad_FaceButton_Right" },      -- works when let go
 }
@@ -304,7 +306,7 @@ local function selectable(id, item) return item.type ~= "header" and usable(id, 
 
 local function tell_all(id)
     for _, item in ipairs(mods[id].all) do
-        if not item.plain and not item.own then queue[#queue + 1] = { "changed", id, item.name, value_of(id, item) } end
+        if not item.plain and not item.own and not item.quiet then queue[#queue + 1] = { "changed", id, item.name, value_of(id, item) } end
     end
 end
 
@@ -402,10 +404,11 @@ local LONG = { name = "long_press", type = "number", default = 0.5, min = 0.3, m
                help = { ja = "十字キー右を何秒押し続けると、この画面が開くか", en = "How long to hold D-pad Right to open this screen",
                         ko = "십자 키 오른쪽을 몇 초 동안 누르면 이 화면이 열리는지 정합니다",
                         ["zh-Hans"] = "按住十字键右多少秒后打开此画面", ["zh-Hant"] = "按住十字鍵右多少秒後開啟此畫面" } }
--- The radial menu: a page with its key and its eight places. The first one is always this screen itself, so that a gamepad can get back to the settings.
--- What can be put into the others is found out when it is needed (offer_places).
+-- The radial menu: a page with its key and nine wheels of eight places. The first place is always this screen itself, so that a gamepad can get back
+-- to the settings. What can be put into the others is found out when it is needed (offer_places).
+local WHEELS = 9
 local PLACES = { "Up", "Up Right", "Right", "Down Right", "Down", "Down Left", "Left", "Up Left" }
-local MENU, NOTHING = "menu", "none"        -- in a place: this screen itself (only the first), or nothing. Others are "id of the mod/name of the item"
+local MENU, NOTHING = "menu", "none"        -- in a place: this screen itself (only the first one), or nothing. Others are "id of the mod/name of the item"
 local RADIAL = {
     { name = "radial", type = "page", title = "Radial Menu",
       help = { ja = "十字キー右の長押しで開く円いメニューに、よく使う操作を置く\n何も足さなければ、長押しでこの画面が開く", en = "Put what you use often into a round menu, opened by holding D-pad Right\nWith nothing added, holding it opens this screen",
@@ -414,12 +417,19 @@ local RADIAL = {
     { name = "radial_key", type = "key", default = "", title = "Keyboard Key", page = "radial",
       help = { ja = "キーボードで円いメニューを開くキー\nマウスの向きで選び、クリックで決定する", en = "The key that opens the round menu on a keyboard\nPoint with the mouse and click",
                ko = "키보드로 원형 메뉴를 여는 키\n마우스 방향으로 고르고 클릭으로 결정합니다", ["zh-Hans"] = "用键盘打开圆形菜单的按键\n用鼠标方向选择，点击确定", ["zh-Hant"] = "用鍵盤開啟圓形選單的按鍵\n用滑鼠方向選擇，點擊確定" } } }
+RADIAL[#RADIAL + 1] = { name = "radial_wheel", type = "number", title = "Wheel", page = "radial", value = 1, default = 1, min = 1, max = WHEELS, unit = " / " .. WHEELS, slider = false,
+    help = { ja = "下の8つの向きが、どの輪のものか\n輪を開いている間は、LB / RB (L1 / R1) かマウスのホイールで切り替える", en = "Which wheel the eight places below belong to\nWhile it is open, LB / RB (L1 / R1) or the mouse wheel changes it",
+             ko = "아래 8개 방향이 어느 원형 메뉴의 것인지 정합니다\n열려 있는 동안 LB / RB (L1 / R1)나 마우스 휠로 바꿉니다",
+             ["zh-Hans"] = "下面8个方向属于第几个圆形菜单\n打开时可用 LB / RB (L1 / R1) 或鼠标滚轮切换", ["zh-Hant"] = "下面8個方向屬於第幾個圓形選單\n開啟時可用 LB / RB (L1 / R1) 或滑鼠滾輪切換" } }
 RADIAL[#RADIAL + 1] = { name = "radial_1", type = "screen", title = PLACES[1], page = "radial", value = T.title .. " (Fixed)" }
-for i = 2, #PLACES do
-    RADIAL[#RADIAL + 1] = { name = "radial_" .. i, type = "list", title = PLACES[i], page = "radial", default = NOTHING, group_title = "Mod",
-        rows = { { value = NOTHING, title = "Empty" } },
-        help = { ja = "この向きに置く操作\n真上は、いつも Yayoi MCM", en = "What is in this direction\nThe top is always Yayoi MCM",
-                 ko = "이 방향에 넣을 조작\n맨 위는 항상 Yayoi MCM입니다", ["zh-Hans"] = "放在此方向的操作\n正上方始终是 Yayoi MCM", ["zh-Hant"] = "放在此方向的操作\n正上方始終是 Yayoi MCM" } }
+for number = 1, WHEELS do
+    for i = number == 1 and 2 or 1, #PLACES do
+        RADIAL[#RADIAL + 1] = { name = number == 1 and "radial_" .. i or ("radial_%d_%d"):format(number, i), type = "list", title = PLACES[i], page = "radial",
+            default = NOTHING, group_title = "Mod", rows = { { value = NOTHING, title = "Empty" } },
+            help = { ja = "この向きに置く操作\n1つ目の輪の真上は、いつも Yayoi MCM", en = "What is in this direction\nThe top of the first wheel is always Yayoi MCM",
+                     ko = "이 방향에 넣을 조작\n첫 번째 원형 메뉴의 맨 위는 항상 Yayoi MCM입니다",
+                     ["zh-Hans"] = "放在此方向的操作\n第一个圆形菜单的正上方始终是 Yayoi MCM", ["zh-Hant"] = "放在此方向的操作\n第一個圓形選單的正上方始終是 Yayoi MCM" } }
+    end
 end
 add(ME, { title = "MCM Settings", version = "{VERSION}", author = "makiyayoi", items = {
     { name = "open_key", type = "key", default = "F8", title = "Open Key",
@@ -429,11 +439,27 @@ add(ME, { title = "MCM Settings", version = "{VERSION}", author = "makiyayoi", i
     LONG, NOTIFY, table.unpack(RADIAL) } })
 local OPEN = mods[ME].all[1]
 OPEN.needed = true                  -- without a key the keyboard could not open the screen any more
-local WHEEL_KEY, SPOTS = nil, {}    -- the key of the radial menu, and the items that say what is in its places { [2..8] = item }
+local WHEEL_KEY, WHEEL, FIXED       -- items of the radial menu: its key, which wheel the page shows, and the place that is always this screen
+local SPOTS, WHEEL_PAGE = {}, nil   -- the items that say what is in the other places: { { item =, wheel =, place = }, ... }, and their page
 for _, item in ipairs(mods[ME].all) do
-    local place = tonumber(item.name and item.name:match("^radial_(%d)$"))
-    if item.name == "radial_key" then WHEEL_KEY = item elseif place == 1 then item.fixed = true elseif place then SPOTS[place] = item end
+    local name = item.name or ""
+    local number, place = name:match("^radial_(%d)_(%d)$")
+    if not number then number, place = "1", name:match("^radial_(%d)$") end
+    if name == "radial" then WHEEL_PAGE = item elseif name == "radial_key" then WHEEL_KEY = item elseif name == "radial_wheel" then WHEEL = item
+    elseif name == "radial_1" then item.fixed, FIXED = true, item
+    elseif place then item.quiet = true; SPOTS[#SPOTS + 1] = { item = item, wheel = tonumber(number), place = tonumber(place) } end
 end
+local WHEEL_BACK = WHEEL_PAGE.items[#WHEEL_PAGE.items]
+
+-- Has the page show the places of one wheel only.
+local function show_places(number)
+    local items = { WHEEL_KEY, WHEEL }
+    if number == 1 then items[3] = FIXED end
+    for _, spot in ipairs(SPOTS) do if spot.wheel == number then items[#items + 1] = spot.item end end
+    items[#items + 1] = WHEEL_BACK
+    WHEEL_PAGE.items, WHEEL.value = items, number
+end
+show_places(1)
 
 local function try(what, ...)
     local ok, message = pcall(...)
@@ -445,6 +471,7 @@ local function set_value(id, item, value)
     if value == value_of(id, item) then return end
     if item.own then
         item.value = value
+        if item == WHEEL then show_places(value) end
         queue[#queue + 1] = { "changed", id, item.name, value }
         return
     end
@@ -528,7 +555,7 @@ local function wheel_title(id, item)
     return title == "Enabled" and say(mods[id].title) or title
 end
 
--- Fills the lists of the eight places with the items of all mods that are here now.
+-- Fills the lists of the places with the items of all mods that are here now.
 local function offer_places()
     local rows = { { value = NOTHING, title = "Empty" } }
     for _, id in ipairs(order) do
@@ -540,22 +567,27 @@ local function offer_places()
     end
     local places = {}
     for i, row in ipairs(rows) do places[row.value] = i end
-    for _, spot in pairs(SPOTS) do spot.rows, spot.places, spot.grouped = rows, places, true end
+    for _, spot in ipairs(SPOTS) do spot.item.rows, spot.item.places, spot.item.grouped = rows, places, true end
 end
 
--- What is in the eight places now: { [1..8] = MENU or { id =, item = } or nil }, and whether there is more than this screen itself.
+-- What is in the wheels now, without the empty ones: { { [1..8] = MENU or { id =, item = } or nil }, ... }, and whether there is more than this screen itself.
 local function wheel_entries()
-    local out, more = { MENU }, false
-    for i, spot in pairs(SPOTS) do
-        local value = value_of(ME, spot)
+    local all, more = { { MENU } }, false
+    for _, spot in ipairs(SPOTS) do
+        local value = value_of(ME, spot.item)
         if value ~= NOTHING then
             for _, id in ipairs(order) do
                 for _, item in ipairs(mods[id].all) do
-                    if item.name and id .. "/" .. item.name == value then out[i], more = { id = id, item = item }, true end
+                    if item.name and id .. "/" .. item.name == value then
+                        all[spot.wheel] = all[spot.wheel] or {}
+                        all[spot.wheel][spot.place], more = { id = id, item = item }, true
+                    end
                 end
             end
         end
     end
+    local out = {}
+    for number = 1, WHEELS do out[#out + 1] = all[number] end
     return out, more
 end
 
@@ -577,7 +609,7 @@ local MARGIN, TEXT_SIZE = 24, 13
 local WHITE, GOLD, GRAY, DIM = screen.WHITE, screen.GOLD, screen.GRAY, screen.DIM
 
 local open = false
-local round                         -- the open radial menu { at = the chosen place or nil, mouse = { x, y }, after = function for when the buttons are let go }, or nil
+local round                         -- the open radial menu { wheel = the number of the wheel, not counting empty ones, rest = seconds until something can be chosen after changing it, at = the chosen place or nil, mouse = { x, y }, after = function for when the buttons are let go }, or nil
 local chosen                        -- the selected mod
 local pane = "mods"                 -- what is being controlled: the list on the left "mods", or the settings on the right "items"
 local page                          -- the item of the open page, or nil
@@ -893,9 +925,9 @@ local function free_top()
     if not own then return end
     local top = own.radial_1
     own.radial_1 = nil
-    for i in pairs(SPOTS) do if own["radial_" .. i] == MENU then own["radial_" .. i] = nil end end
+    for _, spot in ipairs(SPOTS) do if own[spot.item.name] == MENU then own[spot.item.name] = nil end end
     if top == nil or top == MENU or top == NOTHING then return end
-    for i = 2, #PLACES do if not own["radial_" .. i] then own["radial_" .. i] = top; return end end
+    for _, spot in ipairs(SPOTS) do if not own[spot.item.name] then own[spot.item.name] = top; return end end
 end
 
 save.loaded.on(function()
@@ -907,6 +939,7 @@ save.loaded.on(function()
         for name, value in pairs(own) do values[id][name] = value end
     end
     free_top()
+    show_places(1)
     for _, id in ipairs(order) do tell_all(id) end
 end)
 
@@ -1059,8 +1092,15 @@ local function reason(id, item)
     return ("%s %s: %s"):format(T.requires, say((closed and item.disabled_by or item.enabled_by).title), closed and T.off or T.on)
 end
 
+-- The places of the wheel that is shown now, and how many wheels there are.
+local function wheel_now()
+    local all = wheel_entries()
+    if not all[round.wheel] then round.wheel, round.at = 1, nil end
+    return all[round.wheel], #all
+end
+
 local function show_wheel()
-    local entries = wheel_entries()
+    local entries, count = wheel_now()
     local seen, middle = {}, {}
     for i, entry in pairs(entries) do
         if entry == MENU then seen[i] = { title = T.title }
@@ -1075,17 +1115,18 @@ local function show_wheel()
         end
     end
     if round.at and not entries[round.at] then round.at = nil end
-    local now = round.at and entries[round.at]
+    local now, names = round.at and entries[round.at], game.button_names()
     if now then
         local mod = now ~= MENU and say(mods[now.id].title) or nil
         local it = seen[round.at]
         middle = { mod ~= it.title and mod or nil, it.title, it.dim or it.value, dim = it.dim }
         if not middle[1] then middle = { nil, middle[2], middle[3], dim = middle.dim } end
     else
-        local names = game.button_names()
         middle = { nil, pad and names.a .. ": " .. T.select or "Click: " .. T.select, pad and names.b .. ": " .. T.close or "Esc: " .. T.close }
     end
-    wheel.show { entries = seen, at = round.at, middle = middle }
+    local below = count > 1 and ("%d / %d"):format(round.wheel, count) or nil       -- which wheel, and how to change it
+    if below then below = pad and ("%s   %s   %s"):format(names.lb, below, names.rb) or below .. "   (Mouse Wheel)" end
+    wheel.show { entries = seen, at = round.at, middle = middle, below = below }
 end
 
 -- Holding D-pad Right, or the key of the radial menu. Opens this screen if there is nothing else in it.
@@ -1094,14 +1135,14 @@ local function open_wheel(player)
     offer_places()
     local _, more = wheel_entries()
     if not more then open_menu(player); return end
-    round, game_pad, dirty = {}, nil, false
+    round, game_pad, dirty = { wheel = 1, rest = 0 }, nil, false
     game.stop(player)
     show_wheel()
 end
 
 -- Chooses what is in the direction. On / off and choices change at once and it stays open, the others close it.
 local function choose(player)
-    local entry = round.at and wheel_entries()[round.at]
+    local entry = round.at and round.rest <= 0 and wheel_now()[round.at]
     if not entry then return end
     if entry == MENU then
         round.after = function() round = nil; wheel.hide(); open_menu(player) end
@@ -1125,15 +1166,24 @@ local function tick_wheel(player, seconds, any)
     if not game.on_field() then close_wheel(); return end
     game.keep_stopped(player)
     if round.after then
-        if not any("use", "IsInputKeyDown") and not any("click", "IsInputKeyDown") then round.after() else wheel.tick(seconds) end
+        -- not while one of these is held, or the game would act on it once it has its buttons back
+        if not any("use", "IsInputKeyDown") and not any("click", "IsInputKeyDown") and not any("shoulders", "IsInputKeyDown") then round.after() else wheel.tick(seconds) end
         return
     end
-    if any("pad_back", "WasInputKeyJustReleased") or any("escape", "WasInputKeyJustReleased") then close_wheel(); return end
+    if any("pad_back", "WasInputKeyJustReleased") or any("escape", "WasInputKeyJustReleased") then round.after = close_wheel; return end
     if any("menu", "WasInputKeyJustPressed") then round.at = nil; round.after = function() round = nil; wheel.hide(); open_menu(player) end; return end
     local key = value_of(ME, WHEEL_KEY)
     if key ~= "" and unreal.object.call(player, "WasInputKeyJustPressed", key) then close_wheel(); return end
 
     local was, was_pad = round.at, pad
+    round.rest = math.max(0, round.rest - seconds)
+    local step = any("next", "WasInputKeyJustPressed") and 1 or any("previous", "WasInputKeyJustPressed") and -1
+    if step then
+        local _, count = wheel_now()
+        if count > 1 then           -- for a moment nothing can be chosen, as another item is in that direction now
+            round.wheel, round.at, round.rest, dirty = (round.wheel - 1 + step) % count + 1, nil, 0.15, true
+        end
+    end
     for _, stick in ipairs(STICKS) do
         local x = tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[1]))) or 0
         local y = tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[2]))) or 0
@@ -1291,7 +1341,7 @@ infinifusion.tick.on(function(frame)
         if pressed("pad_menu") then long = 0
         elseif long and not any("pad_menu", "IsInputKeyDown") then long = nil
         elseif long then long = long + frame.seconds end
-        if by_key and not wanted then open_wheel(player); return end
+        if by_key and not wanted then pad = false; open_wheel(player); return end
         if not wanted and not long then return end
         local why = not free and "buttons" or game.busy(player) or game.restoring() and "the buttons are coming back"
         if why then

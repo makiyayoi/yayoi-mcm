@@ -1,0 +1,1 @@
+{ "id": "released.watch", "name": "watch", "version": "3.2.1", "needs": { "makiyayoi.yayoi-mcm": "1.0.0" } }

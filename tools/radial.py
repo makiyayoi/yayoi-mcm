@@ -54,13 +54,17 @@ def game(places=None, **about):
         (folder / "mod.json").write_text('{"id": "%s", "needs": {"%s": "1.0.0"}}' % (MOD, ME), encoding="utf-8")
         g.start(folder)
         g.wait()
-    own = {f"radial_{i}": v if v in ("none", "menu") else f"{MOD}/{v}" if "/" not in v else v for i, v in (places or {}).items() if isinstance(i, int)}
+    own = {f"radial_{i}": v if v in ("none", "menu") else f"{MOD}/{v}" if "/" not in v else v for i, v in (places or {}).items() if i != "key"}
     if places and "key" in places:
         own["radial_key"] = places["key"]
     g.g.load_state(g.lua.table_from({ME: g.lua.table_from({"values": g.lua.table_from({ME: g.lua.table_from(own)})})}))
     g.wait()
     g.lua.execute("SEEN = {}")
     return g
+
+
+def saved(g):
+    return {k: v for k, v in g.g.save_state()[ME]["values"][ME].items() if k.startswith("radial")}
 
 
 def stick(g, x=0, y=0, side="Left"):
@@ -176,6 +180,12 @@ def check():
     g.hold_right()
     g.wait()
     yield "Radial: the settings can always be reached, even if every place is taken", "MCM" in g.text and g.text.count("Start Now") == 7
+    full = {i: "go" for i in range(1, 9)}
+    g = game({**full, 1: "enabled"})
+    g.hold_right()
+    g.press("Gamepad_RightShoulder")
+    g.wait()
+    yield "Radial: with a full first wheel, an item saved at the top goes to the second", "Round Mod" in g.text and "2 / 2" in g.text and "MCM" not in g.text
     for label, places, right in (("an item saved there moves to the first free place", {1: "enabled", 2: "go", 5: "menu"}, "Round Mod"),
                                  ("an empty top does not matter", {1: "none", 3: "enabled"}, "Round Mod")):
         g = game(places)
@@ -190,6 +200,73 @@ def check():
     g.hold_right()
     kept = g.g.save_state()[ME]["values"][ME]["radial_2"]
     yield "Radial: an item of a mod that is not there counts as empty, and is kept in the save", "MCM Settings" in g.text and kept == "gone.mod/item"
+
+    LB, RB = "Gamepad_LeftShoulder", "Gamepad_RightShoulder"
+    g = game({3: "enabled"})
+    g.hold_right()
+    g.wait()
+    alone = "1 / " not in g.text
+    g.press(RB)
+    g.wait()
+    yield "Radial: with one wheel there is no number, and RB does nothing", alone and "Yayoi MCM" in g.text and "1 / " not in g.text
+    g = game({3: "enabled", "3_1": "go", "3_3": "form", "9_3": "call"})
+    g.hold_right()
+    g.wait()
+    seen_first = "1 / 3" in g.text and "LB" in g.text and "Yayoi MCM" in g.text and "Start Now" not in g.text
+    yield "Radial: with several, the number and the buttons are below on a plate", seen_first and len(wedges(g)) == 10 and [p.y for p in g.g.parts().values() if p.width == 250] == [334]
+    stick(g, 1)
+    g.tick(RB, RB)
+    g.tick(up=RB)
+    g.tick(A, A, dt=0.016)
+    g.tick(up=A, dt=0.016)
+    early = seen(g) == []
+    g.wait()
+    yield "Radial: RB goes on to the next one that is not empty, and nothing is chosen by accident", early and "2 / 3" in g.text and "Start Now" in g.text and "MCM" not in g.text and g.text.count("Formation") == 2
+    g.press(RB)
+    g.wait()
+    third = "3 / 3" in g.text and g.text.count("Call Key") == 2
+    stick(g)
+    g.press(RB)
+    g.wait()
+    first = "1 / 3" in g.text and "A: Select" in g.text
+    g.press(LB)
+    g.wait()
+    yield "Radial: after the last comes the first, and LB goes back", third and first and "3 / 3" in g.text
+    stick(g, 1)
+    g.wait()
+    g.press(A)
+    g.wait(5)
+    yield "Radial: an item of another wheel works", seen(g) == ["pressed call true"] and g.free and g.text == ""
+    stick(g)
+    g.hold_right()
+    g.wait()
+    yield "Radial: it always opens with the first wheel", "1 / 3" in g.text and "Yayoi MCM" in g.text
+    g.tick(LB, LB)
+    g.tick(B, LB)
+    g.tick(up=B, hold=LB)
+    g.tick(hold=LB)
+    kept = g.g.STOP and g.text != ""
+    g.wait()
+    yield "Radial: it waits with closing until LB is let go, as the game uses it too", kept and g.free and g.text == ""
+    g = game({"2_5": "go", "key": "P"})
+    g.hold_right()
+    g.wait()
+    yield "Radial: it opens too if only another wheel has something", "MCM Settings" not in g.text and "1 / 2" in g.text
+    g.press(B)
+    g.wait()
+    g.press("P")
+    g.wait()
+    yield "Radial: opened with its key after a gamepad was used, it shows the mouse", "1 / 2   (Mouse Wheel)" in g.text and "Click: Select" in g.text
+    g.press("MouseScrollDown")
+    g.wait()
+    down = "2 / 2" in g.text and "Mouse Wheel" in g.text and "Start Now" in g.text
+    g.press("MouseScrollUp")
+    g.wait()
+    yield "Radial: the mouse wheel changes it too", down and "1 / 2" in g.text
+    g = game({"2_5": "gone.mod/item", 3: "go"})
+    g.hold_right()
+    g.wait()
+    yield "Radial: a wheel with only items of a mod that is not there counts as empty", "1 / " not in g.text and "Start Now" in g.text
 
     g = game({3: "go", "key": "P"})
     g.press("P")
@@ -258,7 +335,7 @@ def check():
     g.press("F8", "Down", "Enter", "Down", "Down", "Down", "Enter")
     good = "MCM Settings - Radial Menu" in g.text and "Up Right" in g.text
     fixed = "Yayoi MCM (Fixed)" in g.text
-    g.press("Down")
+    g.press("Down", "Down")
     yield "Radial: the top is shown as fixed and cannot be selected", fixed and "> Up Right" in g.text
     g.press("Enter")
     listed = "MCM Settings - Up Right" in g.text and "Round Mod  Start Now" in g.text and "Round Mod  Enabled" in g.text and "Secret" not in g.text and "Size" not in g.text and g.text.count("Yayoi MCM") == 2
@@ -270,6 +347,24 @@ def check():
     g.hold_right()
     g.wait()
     yield "Radial: and it is there the next time", "Start Now" in g.text and "MCM Settings" not in g.text
+    g.press(B)
+    g.wait()
+    g.press("F8", "Up", "Enter", "Down", "Down", "Down", "Enter", "Down", "Right")
+    g.wait()
+    second = "2 / 9" in g.text and "(Fixed)" not in g.text and "Start Now" not in g.text and "> Wheel" in g.text
+    g.press("Down", "Enter", "Down", "Enter", "BackSpace")
+    g.wait()
+    own = "> Up\n" in g.text and saved(g) == {"radial_2": f"{MOD}/go", "radial_2_1": f"{MOD}/enabled"}
+    yield "Radial: the page fills the other wheels too, where the top is free", second and own
+    g.press("Up", "Left")
+    g.wait()
+    yield "Radial: going back to the first wheel shows its places again", "1 / 9" in g.text and "(Fixed)" in g.text and "Start Now" in g.text
+    g.press("Left")
+    g.wait()
+    yield "Radial: there are nine wheels, not fewer than one", "1 / 9" in g.text
+    g.press(*["Right"] * 10)
+    g.wait()
+    yield "Radial: nor more", "9 / 9" in g.text
 
 
 if __name__ == "__main__":

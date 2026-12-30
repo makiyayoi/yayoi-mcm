@@ -1,0 +1,1 @@
+{ "id": "released.newer", "name": "newer", "version": "1.0.0", "needs": { "makiyayoi.yayoi-mcm": "1.0.0" } }

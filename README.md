@@ -29,7 +29,7 @@ Press F8 on the field (Da'at). If the menu opens, it's working.
 
 ## How to use
 
-1. On the field, press F8 or hold D-pad Right. If you use the [radial menu](#radial-menu), select Yayoi MCM at its top
+1. On the field, press F8 or hold D-pad Right. If you use the [radial menu](#radial-menu), select Yayoi MCM at the top of the first wheel
 2. Select a mod on the left, then change its settings on the right
 3. Save your game to keep the changes
 
@@ -53,19 +53,21 @@ To set a key, press Enter on the item and then the key. Esc removes the key, Bac
 
 ### Radial menu
 
-Hold D-pad Right for a round menu with eight places. At first only Yayoi MCM is in it, so the settings open right away. To add more:
+Hold D-pad Right for a round menu. There are nine wheels with eight places each. At first only Yayoi MCM is in it, so the settings open right away. To add more:
 
 1. Open **MCM Settings** and select **Radial Menu**
-2. Select a direction and choose what goes there, such as the formation of Demon Followers. The top is always Yayoi MCM
+2. If you want to fill another wheel, change **Wheel**
+3. Select a direction and choose what goes there, such as the formation of Demon Followers. The top of the first wheel is always Yayoi MCM
 
 | | Gamepad (Xbox names) | Keyboard and mouse |
 |---|---|---|
 | Open | Hold D-pad Right | The key you set as **Keyboard Key** (none at first) |
 | Point | Either stick | Mouse or arrow keys |
 | Select | A | Click, Enter |
+| Next / previous wheel | RB / LB | Mouse wheel |
 | Close | B | Esc, or click the middle |
 
-Switches and choices change right away and the menu stays open. An entry that looks faint cannot be used now, point at it to see why. F8 still opens the settings.
+It always opens with the first wheel and skips the empty ones. Switches and choices change right away and the menu stays open. An entry that looks faint cannot be used now, point at it to see why. F8 still opens the settings.
 
 ## Updating
 

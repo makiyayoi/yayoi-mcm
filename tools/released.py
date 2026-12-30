@@ -33,6 +33,10 @@ def plain(value):                       # a Lua table as a dict, with its keys i
     return {str(k): plain(v) for k, v in sorted(value.items(), key=lambda pair: str(pair[0]))}
 
 
+def ageless(text):                      # the version of the menu is another one each time
+    return re.sub(r"(you have |the one here is |MCM Settings  v)\d[\d.]*", r"\1(this version)", text)
+
+
 def table(game, value):
     return game.lua.table_from({k: table(game, v) for k, v in value.items()}) if isinstance(value, dict) else value
 
@@ -45,7 +49,7 @@ def screen(game):                       # one line per text, with its color in f
             c, at = d["set"]["ColorAndOpacity"]["SpecifiedColor"], d["slot"]["Position"]
             color = "".join(f"{round(c[k] * 255):02x}" for k in "RGB")
             lines.append((at["Y"], at["X"], f"{color} {d['set']['Text']}"))
-    return [text for _, _, text in sorted(lines)]
+    return [ageless(text) for _, _, text in sorted(lines)]
 
 
 def play(menu, folder, scene, saves):
@@ -65,7 +69,7 @@ def play(menu, folder, scene, saves):
     def note(step, more=()):
         nonlocal seen, before
         told, looks = list(more), []
-        lines = list(game.g.LOG.values())
+        lines = [ageless(line) for line in game.g.LOG.values()]
         for line in lines[seen:]:
             who, text = line.split(": ", 1)
             unknown = re.search(r'^(.*): unknown field "(.*?)"', text)
@@ -107,6 +111,16 @@ def play(menu, folder, scene, saves):
                 game.press("Down")
             else:
                 more = [f"no row {rest} to go to"]
+            game.wait(2)
+        elif what == "stick":           # the left one: right and up, -1 to 1. It stays there
+            x, y = map(float, rest.split())
+            game.g.STICK = game.lua.table_from({"Gamepad_LeftX": x, "Gamepad_LeftY": y})
+            game.wait(2)
+        elif what == "mouse":
+            game.g.MX, game.g.MY = map(int, rest.split())
+            game.wait(2)
+        elif what == "battle":
+            game.g.BATTLE = rest == "on"
             game.wait(2)
         elif what == "send":
             game.g.SEND = rest

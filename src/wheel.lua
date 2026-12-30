@@ -13,16 +13,18 @@ wheel.DISC = 128                    -- half the size of the round part in the mi
 local ROOM, WIDE = 146, 216         -- the most room for a text, in a wedge and in the middle
 local SIZE, SMALL, BIG = 16, 14, 17 -- 1 is 4/3 pixels. A text that is too long gets smaller, down to LEAST, before it is cut
 local LEAST = 11
+local BELOW, PLATE = 334, { 250, 36 } -- a line below the wheel: how far from the middle, and the size of the plate behind it
 local MARK = -7777                  -- where a new part waits. Its height is its own number, to find it again
 local LOOK, TRIES = 0.05, 20
 local GOLD, LINE = { R = 0.807, G = 0.604, B = 0.275, A = 0.96 }, { R = 0.624, G = 0.423, B = 0.138, A = 0.7 }
 local DARK, EMPTY = { R = 0.004, G = 0.004, B = 0.003, A = 0.86 }, { R = 0.004, G = 0.004, B = 0.003, A = 0.42 }
+local NONE = { R = 0, G = 0, B = 0, A = 0 }
 local INK, INK_VALUE, VALUE = { R = 0.014, G = 0.008, B = 0.002, A = 1 }, { R = 0.069, G = 0.036, B = 0.003, A = 1 }, { R = 0.807, G = 0.604, B = 0.275, A = 1 }
 -- An entry that cannot be used now: as faint as an empty place, and gray instead of gold when it is chosen
 local FAINT, CHOSEN, CHOSEN_INK = { R = 0.539, G = 0.539, B = 0.539, A = 0.5 }, { R = 0.266, G = 0.254, B = 0.223, A = 0.75 }, { R = 0.012, G = 0.011, B = 0.009, A = 0.85 }
 local OFF, REASON = { R = 0.397, G = 0.381, B = 0.342, A = 1 }, { R = 1, G = 0.254, B = 0.188, A = 1 }
 
-local shown                         -- what is to be seen { entries = { [1..8] = { title =, value =, dim = } or nil }, at = the chosen one or nil, middle = { three texts, dim = the third one says why it cannot be used } }
+local shown                         -- what is to be seen { entries = { [1..8] = { title =, value =, dim = } or nil }, at = the chosen one or nil, middle = { three texts, dim = the third one says why it cannot be used }, below = text or nil }
 local parts                         -- the pictures { name, turn, start, definition, widgets }, nil while closed
 local texts, stamps = {}, {}
 local found, look, tries, painted = false, 0, 0, nil
@@ -79,6 +81,7 @@ local function make()
         image("disc", 0, 0, HALF * 2, HALF * 2, DARK, 90)
         image("line", 0, 0, HALF * 2, HALF * 2, LINE, 91)
     end
+    if shown.below then image("box", 0, BELOW, PLATE[1], PLATE[2], DARK, 90); parts.plate = parts[#parts] end
 end
 
 local function find()
@@ -94,7 +97,7 @@ local function find()
     for _, part in ipairs(parts) do if #part.widgets == 0 then return false end end
     for _, part in ipairs(parts) do
         for _, widget in ipairs(part.widgets) do
-            call(widget, "SetBrushFromTexture", texture(part.name), false)
+            if part.name ~= "box" then call(widget, "SetBrushFromTexture", texture(part.name), false) end
             if part.turn then call(widget, "SetRenderTransformAngle", part.turn) end
             call(widget, "SetRenderTranslation", { X = 0, Y = 0 })
         end
@@ -189,12 +192,14 @@ local function paint()
     if middle[3] and middle.dim then for _, reason in ipairs(split(middle[3], SMALL, WIDE, REASON)) do out[#out + 1] = reason end
     elseif middle[3] then out[#out + 1] = line(middle[3], SMALL, WIDE, screen.WHITE) end
     lines_at("middle", 0, 0, out, 29)
+    if parts.plate then color(parts.plate, shown.below and DARK or NONE) end
+    lines_at("below", 0, BELOW, { shown.below and line(shown.below, SMALL, PLATE[1] - 20, VALUE) }, 0)
     return true
 end
 
 function wheel.show(what)
     shown, painted = what, false
-    if not parts then make() end
+    if not parts or what.below and not parts.plate then make() end
 end
 
 function wheel.hide()

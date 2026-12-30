@@ -1,0 +1,6 @@
+{
+  "id": "makiyayoi.any-demon-navi",
+  "name": "Any Demon Navi",
+  "version": "1.0.0",
+  "needs": { "makiyayoi.yayoi-mcm": "1.0.0" }
+}
