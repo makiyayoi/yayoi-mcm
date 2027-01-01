@@ -663,7 +663,8 @@ local function arrange()
     PANEL.plates = PANEL.left + PANEL.width - line - GAP - PANEL.plate - bars.gap - bars.width
     LIST.plate = LIST.left + line + GAP
     LIST.plates = PANEL.left - 4 - GAP - LIST.plate - bars.gap - bars.width
-    DROP.width = skin.on and not narrow and 399 or 424
+    DROP.width, DROP.edge = 424, skin.on and 4 or 6
+    if skin.on then DROP.width = PANEL.plate + PANEL.plates - (PANEL.left + PANEL.value - 10) end     -- exactly below the value
     DROP.left = (skin.on and PANEL.plate + PANEL.plates or PANEL.left + PANEL.width - MARGIN) - DROP.width
     local from = skin.on and skin or screen
     WHITE, GOLD, DIM, GRAY, KEY, LINE = from.WHITE, from.GOLD, from.DIM, screen.GRAY, skin.on and skin.BRASS or screen.KEY, skin.on and skin.DIM or screen.LINE
@@ -807,11 +808,11 @@ local function drop_place()
     if drop.ask and skin.on then return skin.ANSWERS end
     local count = #drop.choices
     local rows = count <= DROP.rows and count or DROP.rows - 1
-    local height = (rows + (count > rows and 1 or 0)) * DROP.step + 2 * DROP.edge
+    local height = (rows + (count > rows and 1 or 0)) * DROP.step + 2 * DROP.edge - (skin.on and DROP.step - plate(DROP.step) or 0)
     local row = at - bars.first_of("items", at, #shown(), row_count(shown()))
     local places, step = row_places(shown(), at - row), PANEL.step
     local y = places[row + 1].y + step - (skin.on and 0 or 4)
-    if y + height > PANEL.first + PANEL.rows * PANEL.step then y = places[row + 1].y - 4 - height end
+    if y + height > PANEL.first + PANEL.rows * PANEL.step then y = places[row + 1].y - (skin.on and 2 or 4) - height end
     return { left = DROP.left, width = DROP.width, y = y, height = height, first = y + DROP.edge, step = DROP.step,
              rows = rows, count = count, from = top(drop.at, count, rows) }
 end
@@ -841,7 +842,7 @@ local function draw_drop()
     for row = 1, area.rows do
         local index = area.from + row - 1
         local y, mine = area.first + (row - 1) * area.step, index == drop.at
-        if mine and skin.on then skin.focus("drop", area.left + 5, y, area.width - 10, plate(area.step), 107) end
+        if mine and skin.on then skin.focus("drop", area.left + DROP.edge, y, area.width - 2 * DROP.edge, plate(area.step), 107) end
         screen.write("drop" .. row, area.left + 12, y, marked(mine, say(drop.choices[index].title)), TEXT_SIZE, mine and GOLD or WHITE, 34, layer)
         screen.write("drop now" .. row, area.left + area.width - 89, y, index == now and T.now or "", TEXT_SIZE, KEY, 10, layer)
     end

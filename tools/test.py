@@ -2021,6 +2021,29 @@ k.press("LeftMouseButton")
 ok("Look: a click where no scroll bar is does nothing", k.text == text)
 ok("Look: the rows are as wide with a scroll bar as without", ends and ends == {p[0] + p[2] for p in plates(k) if p[3] == 28 and p[2] > 300 and p[0] in (-264, 226)})
 
+# the choices below an item
+def choices(items):
+    """The line around the open choices, and the plate of the selected one"""
+    x = Game(before="ART = true")
+    x.start(ROOT / "build" / "yayoi-mcm")
+    code = f"local done infinifusion.tick.on(function() if not done then done = true infinifusion.mod('makiyayoi.yayoi-mcm').register('x.drop', {{ title = 'Drop', items = {{ {items} }} }}) end end)"
+    x.g.start("x.drop", lambda name: code if name == "main.lua" else None, x.lua.table("makiyayoi.yayoi-mcm"))
+    x.wait()
+    x.press("F8", "Enter", "Enter")
+    x.wait()
+    found = plates(x)
+    outer = next(p for p in found if (p[0] + 1, p[1] + 1, p[2] - 2, p[3] - 2) in found and p[0] > 0)
+    inner = [p for p in found if p[3] == 25 and p[0] >= outer[0]]
+    return outer, (min(p[0] for p in inner), inner[0][1], max(p[0] + p[2] for p in inner)), found
+
+
+for last in (False, True):
+    default = "c" if last else "a"
+    outer, plate, found = choices("{ type = 'choice', name = 'c', title = 'Look', default = '%s', choices = { 'a', 'b', 'c' } }" % default)
+    ok(f"Look: the choices are exactly as wide as the value ({default})", any((p[0], p[0] + p[2]) == (outer[0], outer[0] + outer[2]) and p[3] == 28 for p in found))
+    room = (plate[0] - outer[0], outer[0] + outer[2] - plate[2], outer[1] + outer[3] - plate[1] - 25 if last else plate[1] - outer[1])
+    ok(f"Look: the same room on every side ({default})", room == (4, 4, 4))
+
 # the narrow window of a long list, and a page where nothing else can be selected
 x = skinned()
 x.press("Enter", "Down", "Down", "Down", "Enter")

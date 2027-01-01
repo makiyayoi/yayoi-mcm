@@ -152,8 +152,8 @@ function skin.knob(key, x, y, color) art(key, "knob", x - 13, y - 13, 26, 26, co
 
 -- The frame of the list of choices, around it.
 function skin.list(left, y, width, height)
-    art("drop window", "window", left - 16, y - 6, width + 32, height + 12, skin.BRASS, 105)
-    screen.box("drop back", left + 5, y + 2, width - 10, height - 4, screen.DARK, 106)
+    screen.box("drop edge", left, y, width, height, skin.BRASS, 105)
+    screen.box("drop back", left + 1, y + 1, width - 2, height - 2, screen.DARK, 106)
 end
 
 -- A question in the middle of the screen, as the game asks. chosen: 1 or 2. The answers stand in the area that skin.ANSWERS gives.
