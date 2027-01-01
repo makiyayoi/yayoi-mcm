@@ -1926,6 +1926,45 @@ k.wait()
 opened("nobody")
 ok("A mod that is not registered is an error", "open takes the id of a registered mod" in k.log and k.free)
 
+# the button help of the game, which looks the buttons up in the table when it is drawn
+HELP = """
+local all, call, get = unreal.widget.GetAllWidgetsOfClass, unreal.object.call, unreal.object.get
+GREY, ICON, KEYTEXT, LOOKUPS = false, "X", "H", 0
+function draw_help() ICON, KEYTEXT = ROWS > 0 and "X" or "B", ROWS > 0 and "H" or "" end
+unreal.widget.GetAllWidgetsOfClass = function(class, top)
+    if class:find("WB_BtnHelp", 1, true) then return { class:find("ActionMappingIcon", 1, true) and "/T.Icon" or "/T.Help" } end
+    return all(class, top)
+end
+unreal.object.call = function(path, name, ...)
+    if name == "ReloadPadIcon" then assert(path == "/T.Icon"); LOOKUPS = LOOKUPS + 1; ICON = ROWS > 0 and "X" or "B"; return end
+    if name == "ReloadKeyboardText" then KEYTEXT = ROWS > 0 and "H" or ""; return end
+    return call(path, name, ...)
+end
+unreal.object.get = function(path, name)
+    if name == "EstomaButtonHelpGrayOut" then return GREY end
+    return get(path, name)
+end
+smtvv.common = { GetMapCommon = function() return "/T.MapCommon" end, GetMapUICtrl = function() return "/T.MapUI" end }"""
+k = Game()
+k.lua.execute(HELP)
+k.start(ROOT / "build" / "yayoi-mcm")
+k.wait()
+k.press("F8")
+k.wait(5)
+k.press("F8")
+k.wait(10)
+ok("Button help: nothing in the log if the game did not draw it while the menu was open", "button help" not in k.log and k.free and k.g.ICON == "X")
+k.press("F8")
+k.wait(5)
+k.lua.execute("GREY = true; draw_help()")
+ok("Button help: drawn while the menu is open, every button is B", (k.g.ICON, k.g.KEYTEXT) == ("B", ""))
+k.press("F8")
+k.wait(10)
+ok("Button help: right again after closing, and the log says that it happened", (k.g.ICON, k.g.KEYTEXT) == ("X", "H") and "button help: drawn while the buttons were stopped" in k.log and k.free)
+before = k.g.LOOKUPS
+k.wait(60)
+ok("Button help: looked up once, not in every frame", k.g.LOOKUPS == before)
+
 # the radial menu
 for label, fine in radial.check():
     ok(label, fine)

@@ -8,6 +8,7 @@ local REASON, CURSOR = "MapPause", "SmtvvMcm"
 
 local player_stopped                -- whose controls are stopped
 local keys                          -- { size = rows before, mark = the definition that empties it, back = seconds since closing }
+local help                          -- the button help has to be put right once the table is back { before = its state when the controls were stopped, left = seconds until it is given up }
 
 local function try(what, ...)
     local ok, message = pcall(...)
@@ -23,6 +24,42 @@ end
 local function reload_keys(why)
     infinifusion.log("buttons: " .. why .. ", taking them from the options")
     try("buttons", smtvv.key_config.LoadActionAxisMapping, false)
+end
+
+-- The button help at the bottom of the screen. The game looks each button up in the table when it draws it, and draws it again even while
+-- this screen is open, for example when Estoma Sword ends. With the empty table every button becomes B then, and stays so until it is drawn again.
+-- So its pictures and keys are looked up once more as soon as the table is back.
+local ICONS = "/Game/Blueprints/UI/ButtonHelp/NewBtnHelp/WB_BtnHelp_ActionMappingIcon.WB_BtnHelp_ActionMappingIcon_C"
+local HELPS = "/Game/Blueprints/UI/ButtonHelp/NewBtnHelp/WB_BtnHelp2.WB_BtnHelp2_C"
+
+-- What the game remembers of the last time it drew it. Different after closing: it was drawn while the table was empty.
+local function help_state()
+    local parts = {}
+    for _, one in ipairs { { "GetMapCommon", "EstomaButtonHelpView" }, { "GetMapCommon", "EstomaButtonHelpGrayOut" },
+                           { "GetMapCommon", "EstomaButtonHelpHoldEffect" }, { "GetMapUICtrl", "MoveAutoStateOther" } } do
+        local ok, value = pcall(function() return unreal.object.get(smtvv.common[one[1]](), one[2]) end)
+        parts[#parts + 1] = one[2] .. " " .. (ok and tostring(value) or "?")
+    end
+    return table.concat(parts, ", ")
+end
+
+local function each_widget(class, names)
+    local ok, all = pcall(function() return unreal.widget.GetAllWidgetsOfClass(class, false) end)
+    local count = 0
+    for _, one in ipairs(ok and type(all) == "table" and all or {}) do
+        local fine = true
+        for _, name in ipairs(names) do fine = pcall(unreal.object.call, one, name) and fine end
+        if fine then count = count + 1 end
+    end
+    return count
+end
+
+local function repair_help()
+    local before, now = help.before, help_state()
+    help = nil
+    local icons = each_widget(ICONS, { "ReloadPadIcon", "ReloadKeyboardText" })
+    each_widget(HELPS, { "ReloadKeyboardText" })
+    if before ~= now then infinifusion.log(("button help: drawn while the buttons were stopped, %d icons looked up again. Before: %s. Now: %s"):format(icons, before, now)) end
 end
 
 function game.stopped() return player_stopped end
@@ -43,7 +80,8 @@ function game.stop(player)
         end
         if not size or size == 0 then infinifusion.log("buttons: cannot read the table"); return end
         keymap.remember(SETTINGS)
-        keys = { size = size, mark = unreal.object { object = SETTINGS, set = { [TABLE] = {} } } }
+        help = nil
+        keys = { before = help_state(), size = size, mark = unreal.object { object = SETTINGS, set = { [TABLE] = {} } } }
     end)
     try("stop", unreal.object.call, player, "SetProjectIgnoreAllInput", true, REASON)
     try("cursor", smtvv.show_mouse_cursor.PushShowMouseCursor, CURSOR, true)
@@ -64,6 +102,7 @@ end
 function game.resume()
     if keys and not keys.back then
         keys.back = 0
+        help = { before = keys.before, left = 3 }
         try("buttons", keys.mark.remove, keys.mark)
     end
     try("resume", unreal.object.call, player_stopped, "SetProjectIgnoreAllInput", false, REASON)
@@ -73,6 +112,10 @@ end
 
 -- The table comes back a little after the definition is removed. If not within 1 second, read it from the options.
 function game.check(seconds)
+    if help and not keys then       -- a frame after the table was seen to be back
+        help.left = help.left - seconds
+        if (table_size() or 0) > 0 then repair_help() elseif help.left <= 0 then help = nil end
+    end
     if not keys or not keys.back then return end
     local size = table_size()
     if size and size >= keys.size then keys = nil; return end
