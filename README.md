@@ -62,7 +62,7 @@ Hold D-pad Right for a round menu. There are nine wheels with eight places each.
 | | Gamepad (Xbox names) | Keyboard and mouse |
 |---|---|---|
 | Open | Hold D-pad Right | The key you set as **Keyboard Key** (none at first) |
-| Point | Either stick | Mouse or arrow keys |
+| Point | D-pad or either stick | Mouse or arrow keys |
 | Select | A | Click, Enter |
 | Next / previous wheel | RB / LB | Mouse wheel |
 | Close | B | Esc, or click the middle |

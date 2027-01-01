@@ -1,0 +1,3033 @@
+{
+ "why": [
+  "The radial menu has the look of the settings screen: other colors, and the same words a few frames later. Approved by the author after trying it in the game, 2027-01-02."
+ ],
+ "scenes": {
+  "1.1.0: filling the radial menu": {
+   "steps": [
+    [
+     "start watch",
+     [],
+     []
+    ],
+    [
+     "start direct110",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [
+      "released.direct110: version is a text: true",
+      "released.watch: changed(\"released.direct110\", \"enabled\", false)",
+      "released.watch: changed(\"released.direct110\", \"auto\", false)",
+      "released.watch: changed(\"released.direct110\", \"next\", true)",
+      "released.watch: changed(\"released.direct110\", \"size\", integer 3)",
+      "released.watch: changed(\"released.direct110\", \"form\", \"fan\")",
+      "released.watch: changed(\"released.direct110\", \"call\", \"F7\")",
+      "released.watch: changed(\"released.direct110\", \"pick\", \"\")",
+      "released.watch: changed(\"released.direct110\", \"inner\", false)"
+     ],
+     [
+      "log: registered released.direct110, 14 items"
+     ]
+    ],
+    [
+     "hold 7",
+     [
+      "released.watch: viewing(\"released.direct110\", \"\", \"\")"
+     ],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 Newer Mod",
+      "ffb21a > Newer Mod",
+      "d9d9d9    Enabled",
+      "d9d9d9 Off",
+      "8c8c8c    MCM Settings",
+      "262626    Always",
+      "262626 Off",
+      "262626    Sometimes",
+      "262626 On",
+      "d9d9d9    Size",
+      "d9d9d9 3",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Formation",
+      "d9d9d9 [ Fan ]",
+      "d9d9d9    Tell",
+      "d9d9d9 Run",
+      "d9d9d9    Again",
+      "d9d9d9 Run",
+      "d9d9d9    Wrong",
+      "d9d9d9 Run",
+      "d9d9d9    Ask",
+      "d9d9d9 Run",
+      "d9d9d9    Call Key",
+      "d9d9d9 [ F7 ]",
+      "d9d9d9    Own Screen",
+      "d9d9d9 Open",
+      "d9d9d9    Demon",
+      "d9d9d9 None",
+      "d9d9d9    More",
+      "d9d9d9 Open",
+      "d9d9d9    Reset All",
+      "cc9940 D-pad Up / Down",
+      "d9d9d9 Move",
+      "cc9940 D-pad Right / A",
+      "d9d9d9 Select",
+      "cc9940 B",
+      "d9d9d9 Close"
+     ]
+    ],
+    [
+     "press F8",
+     [
+      "released.watch: viewing(\"\", \"\", \"\")"
+     ],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "press F8",
+     [
+      "released.watch: viewing(\"released.direct110\", \"\", \"\")"
+     ],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 Newer Mod",
+      "ffb21a > Newer Mod",
+      "d9d9d9    Enabled",
+      "d9d9d9 Off",
+      "8c8c8c    MCM Settings",
+      "262626    Always",
+      "262626 Off",
+      "262626    Sometimes",
+      "262626 On",
+      "d9d9d9    Size",
+      "d9d9d9 3",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Formation",
+      "d9d9d9 [ Fan ]",
+      "d9d9d9    Tell",
+      "d9d9d9 Run",
+      "d9d9d9    Again",
+      "d9d9d9 Run",
+      "d9d9d9    Wrong",
+      "d9d9d9 Run",
+      "d9d9d9    Ask",
+      "d9d9d9 Run",
+      "d9d9d9    Call Key",
+      "d9d9d9 [ F7 ]",
+      "d9d9d9    Own Screen",
+      "d9d9d9 Open",
+      "d9d9d9    Demon",
+      "d9d9d9 None",
+      "d9d9d9    More",
+      "d9d9d9 Open",
+      "d9d9d9    Reset All",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Right / Click",
+      "d9d9d9 Select",
+      "cc9940 Esc / F8",
+      "d9d9d9 Close"
+     ]
+    ],
+    [
+     "press Up",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings  v(this version)  by makiyayoi",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Open Key",
+      "d9d9d9 [ F8 ]",
+      "ffb21a > MCM Settings",
+      "d9d9d9    Hold Time",
+      "d9d9d9 0.5 s",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Notifications",
+      "d9d9d9 On",
+      "d9d9d9    Radial Menu",
+      "d9d9d9 Open",
+      "d9d9d9    Reset All",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Right / Click",
+      "d9d9d9 Select",
+      "cc9940 Esc / F8",
+      "d9d9d9 Close"
+     ]
+    ],
+    [
+     "press Enter",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings  v(this version)  by makiyayoi",
+      "8c8c8c    Newer Mod",
+      "ffb21a > Open Key",
+      "ffb21a [ F8 ]",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Hold Time",
+      "d9d9d9 0.5 s",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Notifications",
+      "d9d9d9 On",
+      "d9d9d9    Radial Menu",
+      "d9d9d9 Open",
+      "d9d9d9    Reset All",
+      "d9d9d9 この画面を開くキー。開いている間に押すと閉じる",
+      "d9d9d9 セーブデータごとに覚える",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back / Close"
+     ]
+    ],
+    [
+     "go Radial Menu",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings  v(this version)  by makiyayoi",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Open Key",
+      "d9d9d9 [ F8 ]",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Hold Time",
+      "d9d9d9 0.5 s",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Notifications",
+      "d9d9d9 On",
+      "ffb21a > Radial Menu",
+      "ffb21a Open",
+      "d9d9d9    Reset All",
+      "d9d9d9 十字キー右の長押しで開く円いメニューに、よく使う操作を置く",
+      "d9d9d9 何も足さなければ、長押しでこの画面が開く",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back / Close"
+     ]
+    ],
+    [
+     "press Enter",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Radial Menu",
+      "8c8c8c    Newer Mod",
+      "ffb21a > Keyboard Key",
+      "ffb21a [ None ]",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Wheel",
+      "d9d9d9 <  1 / 9  >",
+      "262626    Up",
+      "262626 Yayoi MCM (Fixed)",
+      "d9d9d9    Up Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Back",
+      "d9d9d9 キーボードで円いメニューを開くキー",
+      "d9d9d9 マウスの向きで選び、クリックで決定する",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "go Up Right",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Radial Menu",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Keyboard Key",
+      "d9d9d9 [ None ]",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Wheel",
+      "d9d9d9 <  1 / 9  >",
+      "262626    Up",
+      "262626 Yayoi MCM (Fixed)",
+      "ffb21a > Up Right",
+      "ffb21a Empty",
+      "d9d9d9    Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Back",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press Enter",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Up Right  1 / 13",
+      "8c8c8c    Newer Mod",
+      "ffb21a > Empty  (Current)",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Newer Mod  Enabled",
+      "d9d9d9    Newer Mod  Always",
+      "d9d9d9    Newer Mod  Sometimes",
+      "d9d9d9    Newer Mod  Shape",
+      "d9d9d9    Newer Mod  知らせる",
+      "d9d9d9    Newer Mod  Again",
+      "d9d9d9    Newer Mod  Ask",
+      "d9d9d9    Newer Mod  Call Key",
+      "d9d9d9    Newer Mod  Own Screen",
+      "d9d9d9    Newer Mod  Demon",
+      "d9d9d9    Newer Mod  More",
+      "d9d9d9    Newer Mod  Inner",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change Mod",
+      "cc9940 Enter / Click",
+      "d9d9d9 Select",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press Down",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Up Right  2 / 13",
+      "8c8c8c    Newer Mod",
+      "4cff80    Empty  (Current)",
+      "d9d9d9 > MCM Settings",
+      "ffb21a > Newer Mod  Enabled",
+      "d9d9d9    Newer Mod  Always",
+      "d9d9d9    Newer Mod  Sometimes",
+      "d9d9d9    Newer Mod  Shape",
+      "d9d9d9    Newer Mod  知らせる",
+      "d9d9d9    Newer Mod  Again",
+      "d9d9d9    Newer Mod  Ask",
+      "d9d9d9    Newer Mod  Call Key",
+      "d9d9d9    Newer Mod  Own Screen",
+      "d9d9d9    Newer Mod  Demon",
+      "d9d9d9    Newer Mod  More",
+      "d9d9d9    Newer Mod  Inner",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change Mod",
+      "cc9940 Enter / Click",
+      "d9d9d9 Select",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press Enter",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Up Right  2 / 13",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Empty",
+      "d9d9d9 > MCM Settings",
+      "ffb21a > Newer Mod  Enabled  (Current)",
+      "d9d9d9    Newer Mod  Always",
+      "d9d9d9    Newer Mod  Sometimes",
+      "d9d9d9    Newer Mod  Shape",
+      "d9d9d9    Newer Mod  知らせる",
+      "d9d9d9    Newer Mod  Again",
+      "d9d9d9    Newer Mod  Ask",
+      "d9d9d9    Newer Mod  Call Key",
+      "d9d9d9    Newer Mod  Own Screen",
+      "d9d9d9    Newer Mod  Demon",
+      "d9d9d9    Newer Mod  More",
+      "d9d9d9    Newer Mod  Inner",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change Mod",
+      "cc9940 Enter / Click",
+      "d9d9d9 Select",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press BackSpace",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Radial Menu",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Keyboard Key",
+      "d9d9d9 [ None ]",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Wheel",
+      "d9d9d9 <  1 / 9  >",
+      "262626    Up",
+      "262626 Yayoi MCM (Fixed)",
+      "ffb21a > Up Right",
+      "ffb21a Newer Mod - Enabled",
+      "d9d9d9    Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Back",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "go Down",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Radial Menu",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Keyboard Key",
+      "d9d9d9 [ None ]",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Wheel",
+      "d9d9d9 <  1 / 9  >",
+      "262626    Up",
+      "262626 Yayoi MCM (Fixed)",
+      "d9d9d9    Up Right",
+      "d9d9d9 Newer Mod - Enabled",
+      "d9d9d9    Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Right",
+      "d9d9d9 Empty",
+      "ffb21a > Down",
+      "ffb21a Empty",
+      "d9d9d9    Down Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Back",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press Enter",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Down  1 / 13",
+      "8c8c8c    Newer Mod",
+      "ffb21a > Empty  (Current)",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Newer Mod  Enabled",
+      "d9d9d9    Newer Mod  Always",
+      "d9d9d9    Newer Mod  Sometimes",
+      "d9d9d9    Newer Mod  Shape",
+      "d9d9d9    Newer Mod  知らせる",
+      "d9d9d9    Newer Mod  Again",
+      "d9d9d9    Newer Mod  Ask",
+      "d9d9d9    Newer Mod  Call Key",
+      "d9d9d9    Newer Mod  Own Screen",
+      "d9d9d9    Newer Mod  Demon",
+      "d9d9d9    Newer Mod  More",
+      "d9d9d9    Newer Mod  Inner",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change Mod",
+      "cc9940 Enter / Click",
+      "d9d9d9 Select",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press Down 2",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Down  3 / 13",
+      "8c8c8c    Newer Mod",
+      "4cff80    Empty  (Current)",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Newer Mod  Enabled",
+      "ffb21a > Newer Mod  Always",
+      "d9d9d9    Newer Mod  Sometimes",
+      "d9d9d9    Newer Mod  Shape",
+      "d9d9d9    Newer Mod  知らせる",
+      "d9d9d9    Newer Mod  Again",
+      "d9d9d9    Newer Mod  Ask",
+      "d9d9d9    Newer Mod  Call Key",
+      "d9d9d9    Newer Mod  Own Screen",
+      "d9d9d9    Newer Mod  Demon",
+      "d9d9d9    Newer Mod  More",
+      "d9d9d9    Newer Mod  Inner",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change Mod",
+      "cc9940 Enter / Click",
+      "d9d9d9 Select",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press Enter",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Down  3 / 13",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Empty",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Newer Mod  Enabled",
+      "ffb21a > Newer Mod  Always  (Current)",
+      "d9d9d9    Newer Mod  Sometimes",
+      "d9d9d9    Newer Mod  Shape",
+      "d9d9d9    Newer Mod  知らせる",
+      "d9d9d9    Newer Mod  Again",
+      "d9d9d9    Newer Mod  Ask",
+      "d9d9d9    Newer Mod  Call Key",
+      "d9d9d9    Newer Mod  Own Screen",
+      "d9d9d9    Newer Mod  Demon",
+      "d9d9d9    Newer Mod  More",
+      "d9d9d9    Newer Mod  Inner",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change Mod",
+      "cc9940 Enter / Click",
+      "d9d9d9 Select",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press R",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Down  3 / 13",
+      "8c8c8c    Newer Mod",
+      "4cff80    Empty  (Current)",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Newer Mod  Enabled",
+      "ffb21a > Newer Mod  Always",
+      "d9d9d9    Newer Mod  Sometimes",
+      "d9d9d9    Newer Mod  Shape",
+      "d9d9d9    Newer Mod  知らせる",
+      "d9d9d9    Newer Mod  Again",
+      "d9d9d9    Newer Mod  Ask",
+      "d9d9d9    Newer Mod  Call Key",
+      "d9d9d9    Newer Mod  Own Screen",
+      "d9d9d9    Newer Mod  Demon",
+      "d9d9d9    Newer Mod  More",
+      "d9d9d9    Newer Mod  Inner",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change Mod",
+      "cc9940 Enter / Click",
+      "d9d9d9 Select",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press BackSpace",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Radial Menu",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Keyboard Key",
+      "d9d9d9 [ None ]",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Wheel",
+      "d9d9d9 <  1 / 9  >",
+      "262626    Up",
+      "262626 Yayoi MCM (Fixed)",
+      "d9d9d9    Up Right",
+      "d9d9d9 Newer Mod - Enabled",
+      "d9d9d9    Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Right",
+      "d9d9d9 Empty",
+      "ffb21a > Down",
+      "ffb21a Empty",
+      "d9d9d9    Down Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Back",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "go Wheel",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Radial Menu",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Keyboard Key",
+      "d9d9d9 [ None ]",
+      "d9d9d9 > MCM Settings",
+      "ffb21a > Wheel",
+      "ffb21a <  1 / 9  >",
+      "262626    Up",
+      "262626 Yayoi MCM (Fixed)",
+      "d9d9d9    Up Right",
+      "d9d9d9 Newer Mod - Enabled",
+      "d9d9d9    Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Back",
+      "d9d9d9 下の8つの向きが、どの輪のものか",
+      "d9d9d9 輪を開いている間は、LB / RB (L1 / R1) かマウスのホイールで切り替える",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press Right 2",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Radial Menu",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Keyboard Key",
+      "d9d9d9 [ None ]",
+      "d9d9d9 > MCM Settings",
+      "ffb21a > Wheel",
+      "ffb21a <  3 / 9  >",
+      "d9d9d9    Up",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Back",
+      "d9d9d9 下の8つの向きが、どの輪のものか",
+      "d9d9d9 輪を開いている間は、LB / RB (L1 / R1) かマウスのホイールで切り替える",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "go Up",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Radial Menu",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Keyboard Key",
+      "d9d9d9 [ None ]",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Wheel",
+      "d9d9d9 <  3 / 9  >",
+      "ffb21a > Up",
+      "ffb21a Empty",
+      "d9d9d9    Up Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Back",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press Enter",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Up  1 / 13",
+      "8c8c8c    Newer Mod",
+      "ffb21a > Empty  (Current)",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Newer Mod  Enabled",
+      "d9d9d9    Newer Mod  Always",
+      "d9d9d9    Newer Mod  Sometimes",
+      "d9d9d9    Newer Mod  Shape",
+      "d9d9d9    Newer Mod  知らせる",
+      "d9d9d9    Newer Mod  Again",
+      "d9d9d9    Newer Mod  Ask",
+      "d9d9d9    Newer Mod  Call Key",
+      "d9d9d9    Newer Mod  Own Screen",
+      "d9d9d9    Newer Mod  Demon",
+      "d9d9d9    Newer Mod  More",
+      "d9d9d9    Newer Mod  Inner",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change Mod",
+      "cc9940 Enter / Click",
+      "d9d9d9 Select",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press Down 3",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Up  4 / 13",
+      "8c8c8c    Newer Mod",
+      "4cff80    Empty  (Current)",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Newer Mod  Enabled",
+      "d9d9d9    Newer Mod  Always",
+      "ffb21a > Newer Mod  Sometimes",
+      "d9d9d9    Newer Mod  Shape",
+      "d9d9d9    Newer Mod  知らせる",
+      "d9d9d9    Newer Mod  Again",
+      "d9d9d9    Newer Mod  Ask",
+      "d9d9d9    Newer Mod  Call Key",
+      "d9d9d9    Newer Mod  Own Screen",
+      "d9d9d9    Newer Mod  Demon",
+      "d9d9d9    Newer Mod  More",
+      "d9d9d9    Newer Mod  Inner",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change Mod",
+      "cc9940 Enter / Click",
+      "d9d9d9 Select",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press Enter",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Up  4 / 13",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Empty",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Newer Mod  Enabled",
+      "d9d9d9    Newer Mod  Always",
+      "ffb21a > Newer Mod  Sometimes  (Current)",
+      "d9d9d9    Newer Mod  Shape",
+      "d9d9d9    Newer Mod  知らせる",
+      "d9d9d9    Newer Mod  Again",
+      "d9d9d9    Newer Mod  Ask",
+      "d9d9d9    Newer Mod  Call Key",
+      "d9d9d9    Newer Mod  Own Screen",
+      "d9d9d9    Newer Mod  Demon",
+      "d9d9d9    Newer Mod  More",
+      "d9d9d9    Newer Mod  Inner",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change Mod",
+      "cc9940 Enter / Click",
+      "d9d9d9 Select",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press BackSpace",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Radial Menu",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Keyboard Key",
+      "d9d9d9 [ None ]",
+      "d9d9d9 > MCM Settings",
+      "d9d9d9    Wheel",
+      "d9d9d9 <  3 / 9  >",
+      "ffb21a > Up",
+      "ffb21a Newer Mod - Sometimes",
+      "d9d9d9    Up Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Back",
+      "d9d9d9 この向きに置く操作",
+      "d9d9d9 1つ目の輪の真上は、いつも Yayoi MCM",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "go Wheel",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Radial Menu",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Keyboard Key",
+      "d9d9d9 [ None ]",
+      "d9d9d9 > MCM Settings",
+      "ffb21a > Wheel",
+      "ffb21a <  3 / 9  >",
+      "d9d9d9    Up",
+      "d9d9d9 Newer Mod - Sometimes",
+      "d9d9d9    Up Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Back",
+      "d9d9d9 下の8つの向きが、どの輪のものか",
+      "d9d9d9 輪を開いている間は、LB / RB (L1 / R1) かマウスのホイールで切り替える",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press R",
+     [],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 MCM Settings - Radial Menu",
+      "8c8c8c    Newer Mod",
+      "d9d9d9    Keyboard Key",
+      "d9d9d9 [ None ]",
+      "d9d9d9 > MCM Settings",
+      "ffb21a > Wheel",
+      "ffb21a <  1 / 9  >",
+      "262626    Up",
+      "262626 Yayoi MCM (Fixed)",
+      "d9d9d9    Up Right",
+      "d9d9d9 Newer Mod - Enabled",
+      "d9d9d9    Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Right",
+      "d9d9d9 Empty",
+      "d9d9d9    Down",
+      "d9d9d9 Empty",
+      "d9d9d9    Down Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Up Left",
+      "d9d9d9 Empty",
+      "d9d9d9    Back",
+      "d9d9d9 下の8つの向きが、どの輪のものか",
+      "d9d9d9 輪を開いている間は、LB / RB (L1 / R1) かマウスのホイールで切り替える",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right",
+      "d9d9d9 Change",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "press F8",
+     [
+      "released.watch: viewing(\"\", \"\", \"\")"
+     ],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ],
+    [
+     "hold 7",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 Off",
+      "dedede A: Select",
+      "dedede B: Close",
+      "9a7c32 LB   1 / 2   RB"
+     ]
+    ],
+    [
+     "press Gamepad_RightShoulder",
+     [],
+     [
+      "screen:",
+      "595959 Sometimes",
+      "595959 On",
+      "dedede A: Select",
+      "dedede B: Close",
+      "9a7c32 LB   2 / 2   RB"
+     ]
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ],
+    [
+     "press Gamepad_FaceButton_Right",
+     [],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ]
+   ],
+   "save": {
+    "makiyayoi.yayoi-mcm": {
+     "values": {
+      "makiyayoi.yayoi-mcm": {
+       "radial_2": "released.direct110/enabled",
+       "radial_3_1": "released.direct110/next"
+      }
+     }
+    }
+   }
+  },
+  "1.1.0: radial menu with a gamepad": {
+   "steps": [
+    [
+     "start watch",
+     [],
+     []
+    ],
+    [
+     "start direct110",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [
+      "released.direct110: version is a text: true",
+      "released.watch: changed(\"released.direct110\", \"enabled\", true)",
+      "released.watch: changed(\"released.direct110\", \"auto\", false)",
+      "released.watch: changed(\"released.direct110\", \"next\", true)",
+      "released.watch: changed(\"released.direct110\", \"size\", integer 3)",
+      "released.watch: changed(\"released.direct110\", \"form\", \"fan\")",
+      "released.watch: changed(\"released.direct110\", \"call\", \"F7\")",
+      "released.watch: changed(\"released.direct110\", \"pick\", \"\")",
+      "released.watch: changed(\"released.direct110\", \"inner\", false)"
+     ],
+     [
+      "log: registered released.direct110, 14 items"
+     ]
+    ],
+    [
+     "hold 7",
+     [],
+     []
+    ],
+    [
+     "stick 1 0",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 On",
+      "9a7c32 Newer Mod",
+      "ffce55 Shape",
+      "dedede Shape",
+      "ffce55 Fan",
+      "dedede Fan",
+      "dedede Always",
+      "dedede Sometimes",
+      "9a7c32 Off",
+      "9a7c32 On",
+      "dedede 知らせる"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: changed(\"released.direct110\", \"form\", \"line\")"
+     ],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 On",
+      "9a7c32 Newer Mod",
+      "ffce55 Shape",
+      "dedede Shape",
+      "ffce55 Line",
+      "dedede Line",
+      "dedede Always",
+      "dedede Sometimes",
+      "9a7c32 Off",
+      "9a7c32 On",
+      "dedede 知らせる"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: changed(\"released.direct110\", \"form\", \"fan\")"
+     ],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 On",
+      "9a7c32 Newer Mod",
+      "ffce55 Shape",
+      "dedede Shape",
+      "ffce55 Fan",
+      "dedede Fan",
+      "dedede Always",
+      "dedede Sometimes",
+      "9a7c32 Off",
+      "9a7c32 On",
+      "dedede 知らせる"
+     ]
+    ],
+    [
+     "stick 0.7 -0.7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 On",
+      "9a7c32 Newer Mod",
+      "dedede Shape",
+      "dedede Always",
+      "9a7c32 Fan",
+      "dedede Off",
+      "ffce55 Always",
+      "dedede Sometimes",
+      "ffce55 Off",
+      "9a7c32 On",
+      "dedede 知らせる"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: changed(\"released.direct110\", \"auto\", true)"
+     ],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 On",
+      "9a7c32 Newer Mod",
+      "dedede Shape",
+      "dedede Always",
+      "9a7c32 Fan",
+      "dedede On",
+      "ffce55 Always",
+      "595959 Sometimes",
+      "ffce55 On",
+      "595959 Off",
+      "dedede 知らせる"
+     ]
+    ],
+    [
+     "stick -0.7 -0.7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 On",
+      "9a7c32 Newer Mod",
+      "dedede Shape",
+      "656157 Sometimes",
+      "9a7c32 Fan",
+      "ff4130 Needs Always: Off",
+      "dedede Always",
+      "8c8c8c Sometimes",
+      "9a7c32 On",
+      "8c8c8c Off",
+      "dedede 知らせる"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [],
+     []
+    ],
+    [
+     "stick 0.7 0.7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "ffce55 Newer",
+      "ffce55 Mod",
+      "ffce55 On",
+      "dedede Newer Mod",
+      "dedede Shape",
+      "9a7c32 Fan",
+      "dedede On",
+      "dedede Always",
+      "595959 Sometimes",
+      "9a7c32 On",
+      "595959 Off",
+      "dedede 知らせる"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: changed(\"released.direct110\", \"enabled\", false)"
+     ],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "ffce55 Newer",
+      "ffce55 Mod",
+      "ffce55 Off",
+      "dedede Newer Mod",
+      "dedede Shape",
+      "9a7c32 Fan",
+      "dedede Off",
+      "595959 Always",
+      "595959 Sometimes",
+      "595959 On",
+      "595959 Off",
+      "dedede 知らせる"
+     ]
+    ],
+    [
+     "stick -1 0",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 Off",
+      "dedede A: Select",
+      "dedede Shape",
+      "9a7c32 Fan",
+      "dedede B: Close",
+      "595959 Always",
+      "595959 Sometimes",
+      "595959 On",
+      "595959 Off",
+      "dedede 知らせる"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [],
+     []
+    ],
+    [
+     "stick 0 -1",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 Off",
+      "9a7c32 Newer Mod",
+      "dedede Shape",
+      "9a7c32 Fan",
+      "dedede 知らせる",
+      "595959 Always",
+      "595959 Sometimes",
+      "595959 On",
+      "595959 Off",
+      "ffce55 知らせる"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: pressed(\"released.direct110\", \"tell\", true)"
+     ],
+     [
+      "screen:",
+      "ce9a46 勝利",
+      "d9d9d9 Pixie",
+      "d9d9d9 EXP +31",
+      "ffb739 Macca",
+      "ffb739 63",
+      "d9d9d9 Just a text",
+      "6ccaff b",
+      "6ccaff 1.5",
+      "4cff80 g",
+      "ff4033 r",
+      "8c8c8c y"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "wait 15",
+     [],
+     []
+    ],
+    [
+     "hold 7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 Off",
+      "dedede A: Select",
+      "dedede Shape",
+      "9a7c32 Fan",
+      "dedede B: Close",
+      "595959 Always",
+      "595959 Sometimes",
+      "595959 On",
+      "595959 Off",
+      "dedede 知らせる",
+      "ce9a46 勝利",
+      "d9d9d9 Pixie",
+      "d9d9d9 EXP +31",
+      "ffb739 Macca",
+      "ffb739 63",
+      "d9d9d9 Just a text",
+      "6ccaff b",
+      "6ccaff 1.5",
+      "4cff80 g",
+      "ff4033 r",
+      "8c8c8c y"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "press Gamepad_FaceButton_Right",
+     [],
+     [
+      "screen:",
+      "ce9a46 勝利",
+      "d9d9d9 Pixie",
+      "d9d9d9 EXP +31",
+      "ffb739 Macca",
+      "ffb739 63",
+      "d9d9d9 Just a text",
+      "6ccaff b",
+      "6ccaff 1.5",
+      "4cff80 g",
+      "ff4033 r",
+      "8c8c8c y"
+     ]
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ],
+    [
+     "hold 7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 Off",
+      "dedede A: Select",
+      "dedede Shape",
+      "9a7c32 Fan",
+      "dedede B: Close",
+      "595959 Always",
+      "595959 Sometimes",
+      "595959 On",
+      "595959 Off",
+      "dedede 知らせる"
+     ]
+    ],
+    [
+     "stick 0 1",
+     [],
+     [
+      "screen:",
+      "ffce55 Yayoi MCM",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 Off",
+      "dedede Shape",
+      "dedede Yayoi MCM",
+      "9a7c32 Fan",
+      "595959 Always",
+      "595959 Sometimes",
+      "595959 On",
+      "595959 Off",
+      "dedede 知らせる"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: viewing(\"released.direct110\", \"\", \"\")"
+     ],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 Newer Mod",
+      "ffb21a > Newer Mod",
+      "d9d9d9    Enabled",
+      "d9d9d9 Off",
+      "8c8c8c    MCM Settings",
+      "262626    Always",
+      "262626 On",
+      "262626    Sometimes",
+      "262626 Off",
+      "262626    Size",
+      "262626 3",
+      "262626 <",
+      "262626 >",
+      "d9d9d9    Formation",
+      "d9d9d9 [ Fan ]",
+      "d9d9d9    Tell",
+      "d9d9d9 Run",
+      "d9d9d9    Again",
+      "d9d9d9 Run",
+      "d9d9d9    Wrong",
+      "d9d9d9 Run",
+      "d9d9d9    Ask",
+      "d9d9d9 Run",
+      "d9d9d9    Call Key",
+      "d9d9d9 [ F7 ]",
+      "d9d9d9    Own Screen",
+      "d9d9d9 Open",
+      "d9d9d9    Demon",
+      "d9d9d9 None",
+      "d9d9d9    More",
+      "d9d9d9 Open",
+      "d9d9d9    Reset All",
+      "cc9940 D-pad Up / Down",
+      "d9d9d9 Move",
+      "cc9940 D-pad Right / A",
+      "d9d9d9 Select",
+      "cc9940 B",
+      "d9d9d9 Close"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ],
+    [
+     "press F8",
+     [
+      "released.watch: viewing(\"\", \"\", \"\")"
+     ],
+     [
+      "screen:"
+     ]
+    ]
+   ],
+   "save": {
+    "makiyayoi.yayoi-mcm": {
+     "values": {
+      "makiyayoi.yayoi-mcm": {
+       "radial_2": "released.direct110/enabled",
+       "radial_3": "released.direct110/form",
+       "radial_4": "released.direct110/auto",
+       "radial_5": "released.direct110/tell",
+       "radial_6": "released.direct110/next",
+       "radial_7": "gone.mod/item"
+      },
+      "released.direct110": {
+       "auto": true
+      }
+     }
+    }
+   }
+  },
+  "1.1.0: radial menu, what closes it": {
+   "steps": [
+    [
+     "start watch",
+     [],
+     []
+    ],
+    [
+     "start direct110",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [
+      "released.direct110: version is a text: true",
+      "released.watch: changed(\"released.direct110\", \"enabled\", true)",
+      "released.watch: changed(\"released.direct110\", \"auto\", false)",
+      "released.watch: changed(\"released.direct110\", \"next\", true)",
+      "released.watch: changed(\"released.direct110\", \"size\", integer 3)",
+      "released.watch: changed(\"released.direct110\", \"form\", \"fan\")",
+      "released.watch: changed(\"released.direct110\", \"call\", \"F7\")",
+      "released.watch: changed(\"released.direct110\", \"pick\", \"\")",
+      "released.watch: changed(\"released.direct110\", \"inner\", false)"
+     ],
+     [
+      "log: registered released.direct110, 14 items"
+     ]
+    ],
+    [
+     "hold 7",
+     [],
+     []
+    ],
+    [
+     "stick 0.7 0.7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "ffce55 Call Key",
+      "9a7c32 Newer Mod",
+      "dedede Own",
+      "dedede Inner",
+      "dedede Screen",
+      "9a7c32 Off",
+      "dedede Call Key",
+      "dedede Ask",
+      "dedede More",
+      "dedede Demon",
+      "9a7c32 None"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: pressed(\"released.direct110\", \"call\", true)"
+     ],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "wait 15",
+     [],
+     []
+    ],
+    [
+     "hold 7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Call Key",
+      "dedede A: Select",
+      "dedede Own",
+      "dedede Inner",
+      "dedede Screen",
+      "9a7c32 Off",
+      "dedede B: Close",
+      "dedede Ask",
+      "dedede More",
+      "dedede Demon",
+      "9a7c32 None"
+     ]
+    ],
+    [
+     "stick 1 0",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Call Key",
+      "9a7c32 Newer Mod",
+      "ffce55 Own",
+      "dedede Inner",
+      "ffce55 Screen",
+      "9a7c32 Off",
+      "dedede Own Screen",
+      "dedede Ask",
+      "dedede More",
+      "dedede Demon",
+      "9a7c32 None"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: open_screen(\"released.direct110\", \"own\", true, \"F8\", \"F8\")"
+     ],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "wait 15",
+     [],
+     []
+    ],
+    [
+     "hold 7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Call Key",
+      "dedede A: Select",
+      "dedede Own",
+      "dedede Inner",
+      "dedede Screen",
+      "9a7c32 Off",
+      "dedede B: Close",
+      "dedede Ask",
+      "dedede More",
+      "dedede Demon",
+      "9a7c32 None"
+     ]
+    ],
+    [
+     "stick 0.7 -0.7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Call Key",
+      "9a7c32 Newer Mod",
+      "dedede Own",
+      "dedede Inner",
+      "dedede Screen",
+      "9a7c32 Off",
+      "dedede Ask",
+      "ffce55 Ask",
+      "dedede More",
+      "dedede Demon",
+      "9a7c32 None"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: viewing(\"released.direct110\", \"ask\", \"\")"
+     ],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 Newer Mod",
+      "d9d9d9 > Newer Mod",
+      "d9d9d9    Enabled",
+      "d9d9d9 On",
+      "8c8c8c    MCM Settings",
+      "d9d9d9    Always",
+      "d9d9d9 Off",
+      "d9d9d9    Sometimes",
+      "d9d9d9 On",
+      "d9d9d9    Size",
+      "d9d9d9 3",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Formation",
+      "d9d9d9 [ Fan ]",
+      "d9d9d9    Tell",
+      "d9d9d9 Run",
+      "d9d9d9    Again",
+      "d9d9d9 Run",
+      "d9d9d9    Wrong",
+      "d9d9d9 Run",
+      "ffb21a > Ask",
+      "ffb21a Run",
+      "d9d9d9    Call Key",
+      "d9d9d9 [ F7 ]",
+      "ffb21a > Cancel",
+      "d9d9d9    Ask",
+      "d9d9d9    Own Screen",
+      "d9d9d9 Open",
+      "d9d9d9    Demon",
+      "d9d9d9 None",
+      "d9d9d9    More",
+      "d9d9d9 Open",
+      "d9d9d9    Reset All",
+      "d9d9d9 Are you sure?",
+      "cc9940 D-pad Up / Down",
+      "d9d9d9 Move",
+      "cc9940 A",
+      "d9d9d9 Select",
+      "cc9940 B",
+      "d9d9d9 Cancel"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ],
+    [
+     "press F8",
+     [
+      "released.watch: viewing(\"\", \"\", \"\")"
+     ],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "hold 7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Call Key",
+      "dedede A: Select",
+      "dedede Own",
+      "dedede Inner",
+      "dedede Screen",
+      "9a7c32 Off",
+      "dedede B: Close",
+      "dedede Ask",
+      "dedede More",
+      "dedede Demon",
+      "9a7c32 None"
+     ]
+    ],
+    [
+     "stick 0 -1",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Call Key",
+      "9a7c32 Newer Mod",
+      "dedede Own",
+      "dedede Inner",
+      "dedede Demon",
+      "dedede Screen",
+      "9a7c32 Off",
+      "dedede None",
+      "dedede Ask",
+      "dedede More",
+      "ffce55 Demon",
+      "ffce55 None"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: viewing(\"released.direct110\", \"pick\", \"\")"
+     ],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 Newer Mod - Demon  1 / 2",
+      "d9d9d9 > Newer Mod",
+      "ffb21a > one",
+      "8c8c8c    MCM Settings",
+      "d9d9d9    two",
+      "cc9940 D-pad Up / Down",
+      "d9d9d9 Move",
+      "cc9940 A",
+      "d9d9d9 Select",
+      "cc9940 X",
+      "d9d9d9 Reset to Default",
+      "cc9940 B",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ],
+    [
+     "press F8",
+     [
+      "released.watch: viewing(\"\", \"\", \"\")"
+     ],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "hold 7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Call Key",
+      "dedede A: Select",
+      "dedede Own",
+      "dedede Inner",
+      "dedede Screen",
+      "9a7c32 Off",
+      "dedede B: Close",
+      "dedede Ask",
+      "dedede More",
+      "dedede Demon",
+      "9a7c32 None"
+     ]
+    ],
+    [
+     "stick -0.7 -0.7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Call Key",
+      "9a7c32 Newer Mod",
+      "dedede Own",
+      "dedede Inner",
+      "dedede Screen",
+      "9a7c32 Off",
+      "dedede More",
+      "dedede Ask",
+      "ffce55 More",
+      "dedede Demon",
+      "9a7c32 None"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: viewing(\"released.direct110\", \"inner\", \"more\")"
+     ],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 Newer Mod - More",
+      "d9d9d9 > Newer Mod",
+      "ffb21a > Inner",
+      "ffb21a Off",
+      "8c8c8c    MCM Settings",
+      "d9d9d9    Back",
+      "cc9940 D-pad Up / Down",
+      "d9d9d9 Move",
+      "cc9940 D-pad Left / Right",
+      "d9d9d9 Change",
+      "cc9940 A",
+      "d9d9d9 Toggle / Open",
+      "cc9940 X",
+      "d9d9d9 Reset to Default",
+      "cc9940 B",
+      "d9d9d9 Back"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ],
+    [
+     "press F8",
+     [
+      "released.watch: viewing(\"\", \"\", \"\")"
+     ],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "hold 7",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Call Key",
+      "dedede A: Select",
+      "dedede Own",
+      "dedede Inner",
+      "dedede Screen",
+      "9a7c32 Off",
+      "dedede B: Close",
+      "dedede Ask",
+      "dedede More",
+      "dedede Demon",
+      "9a7c32 None"
+     ]
+    ],
+    [
+     "stick -1 0",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Call Key",
+      "9a7c32 Newer Mod",
+      "dedede Own",
+      "ffce55 Inner",
+      "dedede Inner",
+      "dedede Screen",
+      "ffce55 Off",
+      "dedede Off",
+      "dedede Ask",
+      "dedede More",
+      "dedede Demon",
+      "9a7c32 None"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: changed(\"released.direct110\", \"inner\", true)"
+     ],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Call Key",
+      "9a7c32 Newer Mod",
+      "dedede Own",
+      "ffce55 Inner",
+      "dedede Inner",
+      "dedede Screen",
+      "ffce55 On",
+      "dedede On",
+      "dedede Ask",
+      "dedede More",
+      "dedede Demon",
+      "9a7c32 None"
+     ]
+    ],
+    [
+     "battle on",
+     [],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "battle off",
+     [],
+     []
+    ]
+   ],
+   "save": {
+    "makiyayoi.yayoi-mcm": {
+     "values": {
+      "makiyayoi.yayoi-mcm": {
+       "radial_2": "released.direct110/call",
+       "radial_3": "released.direct110/own",
+       "radial_4": "released.direct110/ask",
+       "radial_5": "released.direct110/pick",
+       "radial_6": "released.direct110/more",
+       "radial_7": "released.direct110/inner"
+      },
+      "released.direct110": {
+       "enabled": true,
+       "inner": true
+      }
+     }
+    }
+   }
+  },
+  "1.1.0: radial menu with the mouse": {
+   "steps": [
+    [
+     "start watch",
+     [],
+     []
+    ],
+    [
+     "start direct110",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [
+      "released.direct110: version is a text: true",
+      "released.watch: changed(\"released.direct110\", \"enabled\", true)",
+      "released.watch: changed(\"released.direct110\", \"auto\", false)",
+      "released.watch: changed(\"released.direct110\", \"next\", true)",
+      "released.watch: changed(\"released.direct110\", \"size\", integer 3)",
+      "released.watch: changed(\"released.direct110\", \"form\", \"fan\")",
+      "released.watch: changed(\"released.direct110\", \"call\", \"F7\")",
+      "released.watch: changed(\"released.direct110\", \"pick\", \"\")",
+      "released.watch: changed(\"released.direct110\", \"inner\", false)"
+     ],
+     [
+      "log: registered released.direct110, 14 items"
+     ]
+    ],
+    [
+     "press P",
+     [],
+     []
+    ],
+    [
+     "mouse 960 540",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Click: Select",
+      "dedede Shape",
+      "9a7c32 Fan",
+      "dedede Esc: Close"
+     ]
+    ],
+    [
+     "mouse 1160 540",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "9a7c32 Newer Mod",
+      "ffce55 Shape",
+      "dedede Shape",
+      "ffce55 Fan",
+      "dedede Fan"
+     ]
+    ],
+    [
+     "press LeftMouseButton",
+     [
+      "released.watch: changed(\"released.direct110\", \"form\", \"line\")"
+     ],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "9a7c32 Newer Mod",
+      "ffce55 Shape",
+      "dedede Shape",
+      "ffce55 Line",
+      "dedede Line"
+     ]
+    ],
+    [
+     "mouse 960 540",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Click: Select",
+      "dedede Shape",
+      "9a7c32 Line",
+      "dedede Esc: Close"
+     ]
+    ],
+    [
+     "press LeftMouseButton",
+     [],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ],
+    [
+     "press P",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Click: Select",
+      "dedede Shape",
+      "9a7c32 Line",
+      "dedede Esc: Close"
+     ]
+    ],
+    [
+     "press Escape",
+     [],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ]
+   ],
+   "save": {
+    "makiyayoi.yayoi-mcm": {
+     "values": {
+      "makiyayoi.yayoi-mcm": {
+       "radial_3": "released.direct110/form",
+       "radial_key": "P"
+      },
+      "released.direct110": {
+       "enabled": true,
+       "form": "line"
+      }
+     }
+    }
+   }
+  },
+  "1.1.0: settings of 1.0.0 in the radial menu": {
+   "steps": [
+    [
+     "start watch",
+     [],
+     []
+    ],
+    [
+     "start field-free-camera",
+     [],
+     []
+    ],
+    [
+     "start demon-followers",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [
+      "makiyayoi.field-free-camera: key F7 speed 100 distance 30 stop true",
+      "makiyayoi.demon-followers: enable false",
+      "makiyayoi.demon-followers: form fan",
+      "makiyayoi.demon-followers: spread 100",
+      "makiyayoi.demon-followers: leave 4.8",
+      "makiyayoi.demon-followers: talk false",
+      "makiyayoi.demon-followers: sizes nil nil nil",
+      "released.watch: changed(\"makiyayoi.field-free-camera\", \"key\", \"F7\")",
+      "released.watch: changed(\"makiyayoi.field-free-camera\", \"speed\", integer 100)",
+      "released.watch: changed(\"makiyayoi.field-free-camera\", \"distance\", integer 30)",
+      "released.watch: changed(\"makiyayoi.field-free-camera\", \"stop\", true)",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"enabled\", false)",
+      "makiyayoi.demon-followers: enable false",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"formation\", \"fan\")",
+      "makiyayoi.demon-followers: form fan",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"distance\", integer 100)",
+      "makiyayoi.demon-followers: spread 100",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"resume\", float 4.8)",
+      "makiyayoi.demon-followers: leave 4.8",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"talk\", false)",
+      "makiyayoi.demon-followers: talk false",
+      "makiyayoi.demon-followers: enable false",
+      "makiyayoi.demon-followers: form fan",
+      "makiyayoi.demon-followers: spread 100",
+      "makiyayoi.demon-followers: leave 4.8",
+      "makiyayoi.demon-followers: talk false",
+      "makiyayoi.demon-followers: sizes 100 100 nil",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"enabled\", false)",
+      "makiyayoi.demon-followers: enable false",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"formation\", \"fan\")",
+      "makiyayoi.demon-followers: form fan",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"distance\", integer 100)",
+      "makiyayoi.demon-followers: spread 100",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"resume\", float 4.8)",
+      "makiyayoi.demon-followers: leave 4.8",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"talk\", false)",
+      "makiyayoi.demon-followers: talk false",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"size_59\", integer 100)",
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"size_44\", integer 100)"
+     ],
+     [
+      "log: registered makiyayoi.field-free-camera, 4 items",
+      "log: registered makiyayoi.demon-followers, 7 items",
+      "log: registered makiyayoi.demon-followers, 9 items"
+     ]
+    ],
+    [
+     "hold 7",
+     [],
+     []
+    ],
+    [
+     "stick 1 0",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Demon",
+      "ffce55 Demon",
+      "dedede Stop Enemies",
+      "ffce55 Followers",
+      "dedede Followers",
+      "dedede and Moon",
+      "ffce55 Off",
+      "9a7c32 On",
+      "dedede Off",
+      "595959 Formation",
+      "595959 Fan"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"enabled\", true)",
+      "makiyayoi.demon-followers: enable true"
+     ],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Demon",
+      "ffce55 Demon",
+      "dedede Stop Enemies",
+      "ffce55 Followers",
+      "dedede Followers",
+      "dedede and Moon",
+      "ffce55 On",
+      "9a7c32 On",
+      "dedede On",
+      "dedede Formation",
+      "9a7c32 Fan"
+     ]
+    ],
+    [
+     "stick 0 -1",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "9a7c32 Demon Followers",
+      "dedede Demon",
+      "dedede Stop Enemies",
+      "dedede Followers",
+      "dedede Formation",
+      "dedede and Moon",
+      "9a7c32 On",
+      "9a7c32 On",
+      "dedede Fan",
+      "ffce55 Formation",
+      "ffce55 Fan"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: changed(\"makiyayoi.demon-followers\", \"formation\", \"column\")",
+      "makiyayoi.demon-followers: form column"
+     ],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "9a7c32 Demon Followers",
+      "dedede Demon",
+      "dedede Stop Enemies",
+      "dedede Followers",
+      "dedede Formation",
+      "dedede and Moon",
+      "9a7c32 On",
+      "9a7c32 On",
+      "dedede Column",
+      "ffce55 Formation",
+      "ffce55 Column"
+     ]
+    ],
+    [
+     "stick -1 0",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "9a7c32 Field Free Camera",
+      "dedede Demon",
+      "ffce55 Stop Enemies",
+      "dedede Stop Enemies",
+      "dedede Followers",
+      "ffce55 and Moon",
+      "dedede and Moon",
+      "9a7c32 On",
+      "ffce55 On",
+      "dedede On",
+      "dedede Formation",
+      "9a7c32 Column"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: changed(\"makiyayoi.field-free-camera\", \"stop\", false)",
+      "makiyayoi.field-free-camera: key F7 speed 100 distance 30 stop false"
+     ],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "9a7c32 Field Free Camera",
+      "dedede Demon",
+      "ffce55 Stop Enemies",
+      "dedede Stop Enemies",
+      "dedede Followers",
+      "ffce55 and Moon",
+      "dedede and Moon",
+      "9a7c32 On",
+      "ffce55 Off",
+      "dedede Off",
+      "dedede Formation",
+      "9a7c32 Column"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "press Gamepad_FaceButton_Right",
+     [],
+     [
+      "screen:"
+     ]
+    ]
+   ],
+   "save": {
+    "makiyayoi.yayoi-mcm": {
+     "values": {
+      "makiyayoi.demon-followers": {
+       "enabled": true,
+       "formation": "column"
+      },
+      "makiyayoi.field-free-camera": {
+       "stop": false
+      },
+      "makiyayoi.yayoi-mcm": {
+       "radial_3": "makiyayoi.demon-followers/enabled",
+       "radial_5": "makiyayoi.demon-followers/formation",
+       "radial_7": "makiyayoi.field-free-camera/stop"
+      }
+     }
+    }
+   }
+  },
+  "Field Free Camera 1.1.0": {
+   "steps": [
+    [
+     "start watch",
+     [],
+     []
+    ],
+    [
+     "start field-free-camera-110",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [
+      "makiyayoi.field-free-camera: key F7 speed 100 distance 30 stop true",
+      "released.watch: changed(\"makiyayoi.field-free-camera\", \"key\", \"F7\")",
+      "released.watch: changed(\"makiyayoi.field-free-camera\", \"speed\", integer 100)",
+      "released.watch: changed(\"makiyayoi.field-free-camera\", \"distance\", integer 30)",
+      "released.watch: changed(\"makiyayoi.field-free-camera\", \"stop\", true)"
+     ],
+     [
+      "log: registered makiyayoi.field-free-camera, 4 items"
+     ]
+    ],
+    [
+     "press F7",
+     [
+      "released.watch: pressed(\"makiyayoi.field-free-camera\", \"key\", false)",
+      "makiyayoi.field-free-camera: start false"
+     ],
+     []
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ],
+    [
+     "hold 7",
+     [],
+     []
+    ],
+    [
+     "stick 0 -1",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "9a7c32 Field Free Camera",
+      "dedede Free Camera",
+      "ffce55 Free",
+      "ffce55 Camera"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: pressed(\"makiyayoi.field-free-camera\", \"key\", true)",
+      "makiyayoi.field-free-camera: start true"
+     ],
+     [
+      "screen:"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "wait 15",
+     [],
+     []
+    ],
+    [
+     "press F8",
+     [
+      "released.watch: viewing(\"makiyayoi.field-free-camera\", \"\", \"\")"
+     ],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 Field Free Camera  v1.1.0  by makiyayoi",
+      "ffb21a > Field Free Camera",
+      "d9d9d9    Start / End Key",
+      "d9d9d9 [ F7 ]",
+      "8c8c8c    MCM Settings",
+      "d9d9d9    Camera Speed",
+      "d9d9d9 100%",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Maximum Distance",
+      "d9d9d9 30 m",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Stop Enemies and Moon",
+      "d9d9d9 On",
+      "d9d9d9    Reset All",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Right / Click",
+      "d9d9d9 Select",
+      "cc9940 Esc / F8",
+      "d9d9d9 Close"
+     ]
+    ],
+    [
+     "press Enter",
+     [
+      "released.watch: viewing(\"makiyayoi.field-free-camera\", \"key\", \"\")"
+     ],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 Field Free Camera  v1.1.0  by makiyayoi",
+      "d9d9d9 > Field Free Camera",
+      "ffb21a > Start / End Key",
+      "ffb21a [ F7 ]",
+      "8c8c8c    MCM Settings",
+      "d9d9d9    Camera Speed",
+      "d9d9d9 100%",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Maximum Distance",
+      "d9d9d9 30 m",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Stop Enemies and Moon",
+      "d9d9d9 On",
+      "d9d9d9    Reset All",
+      "d9d9d9 フィールドで押すとフリーカメラが始まり、もう一度押すか Esc で元に戻る",
+      "d9d9d9 W や Tab など、フリーカメラで使うキーにすると、戻るのは Esc だけになる",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back / Close"
+     ]
+    ],
+    [
+     "go Camera Speed",
+     [
+      "released.watch: viewing(\"makiyayoi.field-free-camera\", \"speed\", \"\")"
+     ],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 Field Free Camera  v1.1.0  by makiyayoi",
+      "d9d9d9 > Field Free Camera",
+      "d9d9d9    Start / End Key",
+      "d9d9d9 [ F7 ]",
+      "8c8c8c    MCM Settings",
+      "ffb21a > Camera Speed",
+      "ffb21a 100%",
+      "ffb21a <",
+      "ffb21a >",
+      "d9d9d9    Maximum Distance",
+      "d9d9d9 30 m",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Stop Enemies and Moon",
+      "d9d9d9 On",
+      "d9d9d9    Reset All",
+      "d9d9d9 カメラが動く速さ。速く動く・ゆっくり動くボタンの速さも一緒に変わる",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right / Drag",
+      "d9d9d9 Change",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back / Close"
+     ]
+    ],
+    [
+     "press Right",
+     [
+      "released.watch: changed(\"makiyayoi.field-free-camera\", \"speed\", integer 110)",
+      "makiyayoi.field-free-camera: key F7 speed 110 distance 30 stop true"
+     ],
+     [
+      "screen:",
+      "d9d9d9 Yayoi MCM",
+      "d9d9d9 Field Free Camera  v1.1.0  by makiyayoi",
+      "d9d9d9 > Field Free Camera",
+      "d9d9d9    Start / End Key",
+      "d9d9d9 [ F7 ]",
+      "8c8c8c    MCM Settings",
+      "ffb21a > Camera Speed",
+      "ffb21a 110%",
+      "ffb21a <",
+      "ffb21a >",
+      "d9d9d9    Maximum Distance",
+      "d9d9d9 30 m",
+      "d9d9d9 <",
+      "d9d9d9 >",
+      "d9d9d9    Stop Enemies and Moon",
+      "d9d9d9 On",
+      "d9d9d9    Reset All",
+      "d9d9d9 カメラが動く速さ。速く動く・ゆっくり動くボタンの速さも一緒に変わる",
+      "cc9940 Up / Down / Wheel",
+      "d9d9d9 Move",
+      "cc9940 Left / Right / Drag",
+      "d9d9d9 Change",
+      "cc9940 Enter / Click",
+      "d9d9d9 Toggle / Open",
+      "cc9940 R",
+      "d9d9d9 Reset to Default",
+      "cc9940 Backspace / Esc",
+      "d9d9d9 Back / Close"
+     ]
+    ],
+    [
+     "press F8",
+     [
+      "released.watch: viewing(\"\", \"\", \"\")"
+     ],
+     [
+      "screen:"
+     ]
+    ]
+   ],
+   "save": {
+    "makiyayoi.yayoi-mcm": {
+     "values": {
+      "makiyayoi.field-free-camera": {
+       "speed": 110
+      },
+      "makiyayoi.yayoi-mcm": {
+       "radial_5": "makiyayoi.field-free-camera/key"
+      }
+     }
+    }
+   }
+  },
+  "1.1.0: several wheels": {
+   "steps": [
+    [
+     "start watch",
+     [],
+     []
+    ],
+    [
+     "start direct110",
+     [],
+     []
+    ],
+    [
+     "wait 5",
+     [
+      "released.direct110: version is a text: true",
+      "released.watch: changed(\"released.direct110\", \"enabled\", true)",
+      "released.watch: changed(\"released.direct110\", \"auto\", false)",
+      "released.watch: changed(\"released.direct110\", \"next\", true)",
+      "released.watch: changed(\"released.direct110\", \"size\", integer 3)",
+      "released.watch: changed(\"released.direct110\", \"form\", \"fan\")",
+      "released.watch: changed(\"released.direct110\", \"call\", \"F7\")",
+      "released.watch: changed(\"released.direct110\", \"pick\", \"\")",
+      "released.watch: changed(\"released.direct110\", \"inner\", false)"
+     ],
+     [
+      "log: registered released.direct110, 14 items"
+     ]
+    ],
+    [
+     "hold 7",
+     [],
+     []
+    ],
+    [
+     "press Gamepad_RightShoulder",
+     [],
+     [
+      "screen:",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 On",
+      "dedede A: Select",
+      "dedede B: Close",
+      "9a7c32 LB   2 / 4   RB"
+     ]
+    ],
+    [
+     "stick 0 1",
+     [],
+     [
+      "screen:",
+      "ffce55 Newer",
+      "ffce55 Mod",
+      "ffce55 On",
+      "dedede Newer Mod",
+      "dedede On",
+      "9a7c32 LB   2 / 4   RB"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: changed(\"released.direct110\", \"enabled\", false)"
+     ],
+     [
+      "screen:",
+      "ffce55 Newer",
+      "ffce55 Mod",
+      "ffce55 Off",
+      "dedede Newer Mod",
+      "dedede Off",
+      "9a7c32 LB   2 / 4   RB"
+     ]
+    ],
+    [
+     "press Gamepad_RightShoulder",
+     [],
+     [
+      "screen:",
+      "dedede A: Select",
+      "dedede 知らせる",
+      "dedede B: Close",
+      "9a7c32 LB   3 / 4   RB"
+     ]
+    ],
+    [
+     "stick 1 0",
+     [],
+     [
+      "screen:",
+      "9a7c32 Newer Mod",
+      "ffce55 知らせる",
+      "dedede 知らせる",
+      "9a7c32 LB   3 / 4   RB"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "press Gamepad_RightShoulder",
+     [],
+     [
+      "screen:",
+      "dedede Demon",
+      "9a7c32 None",
+      "dedede A: Select",
+      "dedede B: Close",
+      "9a7c32 LB   4 / 4   RB"
+     ]
+    ],
+    [
+     "press Gamepad_RightShoulder",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede A: Select",
+      "dedede Shape",
+      "9a7c32 Fan",
+      "dedede B: Close",
+      "9a7c32 LB   1 / 4   RB"
+     ]
+    ],
+    [
+     "press Gamepad_LeftShoulder",
+     [],
+     [
+      "screen:",
+      "dedede Demon",
+      "9a7c32 None",
+      "dedede A: Select",
+      "dedede B: Close",
+      "9a7c32 LB   4 / 4   RB"
+     ]
+    ],
+    [
+     "press Gamepad_LeftShoulder",
+     [],
+     [
+      "screen:",
+      "dedede A: Select",
+      "dedede 知らせる",
+      "dedede B: Close",
+      "9a7c32 LB   3 / 4   RB"
+     ]
+    ],
+    [
+     "stick 1 0",
+     [],
+     [
+      "screen:",
+      "9a7c32 Newer Mod",
+      "ffce55 知らせる",
+      "dedede 知らせる",
+      "9a7c32 LB   3 / 4   RB"
+     ]
+    ],
+    [
+     "press Gamepad_FaceButton_Bottom",
+     [
+      "released.watch: pressed(\"released.direct110\", \"tell\", true)"
+     ],
+     [
+      "screen:",
+      "ce9a46 勝利",
+      "d9d9d9 Pixie",
+      "d9d9d9 EXP +31",
+      "ffb739 Macca",
+      "ffb739 63",
+      "d9d9d9 Just a text",
+      "6ccaff b",
+      "6ccaff 1.5",
+      "4cff80 g",
+      "ff4033 r",
+      "8c8c8c y"
+     ]
+    ],
+    [
+     "stick 0 0",
+     [],
+     []
+    ],
+    [
+     "wait 15",
+     [],
+     []
+    ],
+    [
+     "press P",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Click: Select",
+      "dedede Shape",
+      "9a7c32 Fan",
+      "dedede Esc: Close",
+      "ce9a46 勝利",
+      "d9d9d9 Pixie",
+      "d9d9d9 EXP +31",
+      "ffb739 Macca",
+      "ffb739 63",
+      "d9d9d9 Just a text",
+      "9a7c32 1 / 4   (Mouse Wheel)",
+      "6ccaff b",
+      "6ccaff 1.5",
+      "4cff80 g",
+      "ff4033 r",
+      "8c8c8c y"
+     ]
+    ],
+    [
+     "press MouseScrollDown",
+     [],
+     [
+      "screen:",
+      "dedede Newer",
+      "dedede Mod",
+      "9a7c32 Off",
+      "dedede Click: Select",
+      "dedede Esc: Close",
+      "ce9a46 勝利",
+      "d9d9d9 Pixie",
+      "d9d9d9 EXP +31",
+      "ffb739 Macca",
+      "ffb739 63",
+      "d9d9d9 Just a text",
+      "9a7c32 2 / 4   (Mouse Wheel)",
+      "6ccaff b",
+      "6ccaff 1.5",
+      "4cff80 g",
+      "ff4033 r",
+      "8c8c8c y"
+     ]
+    ],
+    [
+     "press MouseScrollUp",
+     [],
+     [
+      "screen:",
+      "dedede Yayoi MCM",
+      "dedede Click: Select",
+      "dedede Shape",
+      "9a7c32 Fan",
+      "dedede Esc: Close",
+      "ce9a46 勝利",
+      "d9d9d9 Pixie",
+      "d9d9d9 EXP +31",
+      "ffb739 Macca",
+      "ffb739 63",
+      "d9d9d9 Just a text",
+      "9a7c32 1 / 4   (Mouse Wheel)",
+      "6ccaff b",
+      "6ccaff 1.5",
+      "4cff80 g",
+      "ff4033 r",
+      "8c8c8c y"
+     ]
+    ],
+    [
+     "press MouseScrollUp",
+     [],
+     [
+      "screen:",
+      "dedede Demon",
+      "9a7c32 None",
+      "dedede Click: Select",
+      "dedede Esc: Close",
+      "ce9a46 勝利",
+      "d9d9d9 Pixie",
+      "d9d9d9 EXP +31",
+      "ffb739 Macca",
+      "ffb739 63",
+      "d9d9d9 Just a text",
+      "9a7c32 4 / 4   (Mouse Wheel)",
+      "6ccaff b",
+      "6ccaff 1.5",
+      "4cff80 g",
+      "ff4033 r",
+      "8c8c8c y"
+     ]
+    ],
+    [
+     "press Escape",
+     [],
+     [
+      "screen:",
+      "ce9a46 勝利",
+      "d9d9d9 Pixie",
+      "d9d9d9 EXP +31",
+      "ffb739 Macca",
+      "ffb739 63",
+      "d9d9d9 Just a text",
+      "6ccaff b",
+      "6ccaff 1.5",
+      "4cff80 g",
+      "ff4033 r",
+      "8c8c8c y"
+     ]
+    ],
+    [
+     "wait 5",
+     [],
+     []
+    ]
+   ],
+   "save": {
+    "makiyayoi.yayoi-mcm": {
+     "values": {
+      "makiyayoi.yayoi-mcm": {
+       "radial_2_1": "released.direct110/enabled",
+       "radial_3": "released.direct110/form",
+       "radial_5_3": "released.direct110/tell",
+       "radial_7_1": "gone.mod/item",
+       "radial_9_8": "released.direct110/pick",
+       "radial_key": "P"
+      }
+     }
+    }
+   }
+  }
+ }
+}

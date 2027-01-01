@@ -20,6 +20,7 @@ local KEYS = {                      -- All but menu and pad_menu work only while
     reset = { "R", "Gamepad_FaceButton_Left" },     -- puts the selected item back to its default
     previous = { "MouseScrollUp", "Gamepad_LeftShoulder" }, next = { "MouseScrollDown", "Gamepad_RightShoulder" },      -- another wheel, in the radial menu
     shoulders = { "Gamepad_LeftShoulder", "Gamepad_RightShoulder" },
+    cross = { "Gamepad_DPad_Up", "Gamepad_DPad_Down", "Gamepad_DPad_Left", "Gamepad_DPad_Right" },
     smaller = { "F9", "Gamepad_LeftShoulder" }, bigger = { "F10", "Gamepad_RightShoulder" },      -- the number of a row in a long list (list)
     pad_back = { "Gamepad_FaceButton_Right" },      -- works when let go
 }
@@ -1442,7 +1443,7 @@ local function open_wheel(player)
     offer_places()
     local _, more = wheel_entries()
     if not more then open_menu(player); return end
-    round, game_pad, dirty = { wheel = 1, rest = 0 }, nil, false
+    round, game_pad, dirty = { wheel = 1, rest = 0, opening = true }, nil, false
     dress()
     skin.sound("Decide")
     game.stop(player)
@@ -1471,13 +1472,29 @@ end
 -- up: what the stick gives when it is pushed up. The right one counts down in this game, with its camera options at their defaults too.
 local STICKS = { { "Gamepad_LeftX", "Gamepad_LeftY", up = 1 }, { "Gamepad_RightX", "Gamepad_RightY", up = -1 } }
 local TILT = 0.5                    -- how far a stick must be tilted
+local LET_GO = 0.12                 -- seconds. Of two directions held together, one is always let go a little earlier
+
+-- What the arrow keys (front is "") or the D-pad point at: the direction, or nil. Two together are the one between them.
+local function held_way(player, front, seconds)
+    local function down(name) return unreal.object.call(player, "IsInputKeyDown", front .. name) and 1 or 0 end
+    local x, y = down("Right") - down("Left"), down("Down") - down("Up")
+    local two = round.two           -- { front =, x =, y =, left = seconds } after two were held
+    if x ~= 0 and y ~= 0 then round.two = { front = front, x = x, y = y, left = LET_GO }
+    elseif two and two.front == front then
+        two.left = two.left - seconds
+        if x == 0 and y == 0 or two.left <= 0 then round.two = nil
+        elseif x == two.x or y == two.y then return nil end
+    end
+    if x == 0 and y == 0 then return nil end
+    return wheel.direction(x, y)
+end
 
 local function tick_wheel(player, seconds, any)
     if not game.on_field() then close_wheel(); return end
     game.keep_stopped(player)
     if round.after then
         -- not while one of these is held, or the game would act on it once it has its buttons back
-        if not any("use", "IsInputKeyDown") and not any("click", "IsInputKeyDown") and not any("shoulders", "IsInputKeyDown") then round.after() else wheel.tick(seconds) end
+        if not any("use", "IsInputKeyDown") and not any("click", "IsInputKeyDown") and not any("shoulders", "IsInputKeyDown") and not any("cross", "IsInputKeyDown") then round.after() else wheel.tick(seconds) end
         return
     end
     if any("pad_back", "WasInputKeyJustReleased") or any("escape", "WasInputKeyJustReleased") then skin.sound("Cancel"); round.after = close_wheel; return end
@@ -1497,11 +1514,18 @@ local function tick_wheel(player, seconds, any)
     for _, stick in ipairs(STICKS) do
         local x = tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[1]))) or 0
         local y = tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[2]))) or 0
-        if x * x + y * y >= TILT * TILT then round.at, pad = wheel.direction(x, -y * stick.up), true end      -- it stays chosen when the stick is let go
+        if x * x + y * y >= TILT * TILT then       -- it stays chosen when the stick is let go
+            stick.way = wheel.direction(x, -y * stick.up, stick.way)
+            round.at, pad = stick.way, true
+        else stick.way = nil end
     end
-    local function down(name) return unreal.object.call(player, "IsInputKeyDown", name) and 1 or 0 end
-    local x, y = down("Right") - down("Left"), down("Down") - down("Up")
-    if x ~= 0 or y ~= 0 then round.at, pad = wheel.direction(x, y), false end
+    local way = held_way(player, "", seconds)
+    if way then round.at, pad = way, false end
+    if round.opening then round.opening = any("cross", "IsInputKeyDown")       -- it was opened by holding the D-pad, which is no choice yet
+    else
+        way = held_way(player, "Gamepad_DPad_", seconds)
+        if way then round.at, pad = way, true end
+    end
     local mx, my = screen.mouse(player)
     local clicked = any("click", "WasInputKeyJustPressed")
     if mx then
@@ -1512,6 +1536,7 @@ local function tick_wheel(player, seconds, any)
             round.at = mx * mx + my * my > wheel.DISC * wheel.DISC and wheel.direction(mx, my) or nil
         end
     end
+    if round.at ~= was and not wheel_now()[round.at] then round.at = nil end      -- an empty place is no choice
     if step and dirty or round.at ~= was and round.at then skin.sound("Cursor") end
     if clicked and not round.at then skin.sound("Cancel"); round.after = close_wheel      -- a click in the middle
     elseif clicked or any("use", "WasInputKeyJustPressed") then choose(player) end

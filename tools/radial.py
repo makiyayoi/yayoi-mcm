@@ -72,6 +72,12 @@ def stick(g, x=0, y=0, side="Left"):
     g.tick(dt=0.05)
 
 
+def cross(g, *ways, seconds=0.016, pad=True):
+    """Holds these of the four directions, and nothing else, for one frame."""
+    g.g.DOWN = g.lua.table_from({("Gamepad_DPad_" if pad else "") + way: True for way in ways})
+    g.tick(dt=seconds)
+
+
 def seen(g):
     return list(g.g.SEEN.values())
 
@@ -156,13 +162,75 @@ def check():
     yield "Radial: with the look of the game it has its font, and the same words", len(fonts) == 1 and "RodinCattleya" in next(iter(fonts)) and "Start Now" in g.text and len(wedges(g)) == 11
     stick(g, 1)
     g.press(A)
-    stick(g, 0.7, -0.7)
+    stick(g, 0.7, 0.7)
     stick(g, -1)
     stick(g)
     g.press(B)
     g.wait()
     sounds = list(g.g.SOUNDS.values())
-    yield "Radial: and its sounds: opened, moved, switched, moved twice, closed", sounds == ["Decide", "Cursor", "Decide", "Cursor", "Cursor", "Cancel"] and g.free and g.text == ""
+    yield "Radial: and its sounds: opened, moved, switched, moved, an empty place, closed", sounds == ["Decide", "Cursor", "Decide", "Cursor", "Cancel"] and g.free and g.text == ""
+    # an empty place beside the chosen one: pointed at for a while, it must not count as a new choice in every frame
+    g = game({2: "go", 4: "enabled"}, ART=True)
+    g.hold_right()
+    g.wait(6)
+    stick(g, 0.7, 0.7)
+    before = len(list(g.g.SOUNDS.values()))
+    for _ in range(10):
+        stick(g, 1, -0.1)
+    quiet = list(g.g.SOUNDS.values())[before:] == [] and "A: Select" in g.text
+    stick(g, 0.7, 0.7)
+    yield "Radial: an empty place makes no sound, however long the stick points at it", quiet and len(list(g.g.SOUNDS.values())) == before + 1 and g.text.count("Start Now") == 2
+    for _ in range(5):              # the border between two places is at 22.5 degrees
+        stick(g, 0.94, 0.36)
+        stick(g, 0.91, 0.41)
+    yield "Radial: a stick that trembles at the border of two places does not go back and forth", len(list(g.g.SOUNDS.values())) == before + 1
+    stick(g, 1, 0)
+    yield "Radial: clearly past the border it does go on", "A: Select" in g.text
+
+    for pad in (True, False):
+        way = "D-pad" if pad else "arrow keys"
+        g = game({2: "go", 3: "enabled", 4: "form", 5: "call", "key": "P"}, ART=True)
+        if pad:                     # still held from opening it
+            for _ in range(16):
+                g.tick("Gamepad_DPad_Right" if _ == 0 else None, "Gamepad_DPad_Right")
+            g.tick(hold="Gamepad_DPad_Right")
+            still = g.g.STOP and "A: Select" in g.text
+            g.tick()
+            yield "Radial: the D-pad that opened it chooses nothing until it is let go", still and "A: Select" in g.text
+        else:
+            g.press("P")
+            g.wait(6)
+        cross(g, "Right", pad=pad)
+        cross(g, pad=pad)
+        g.wait()
+        yield f"Radial: the {way} choose, and the choice stays", g.text.count("Round Mod") == 2 and g.text.count("Off") == 2
+        cross(g, "Up", pad=pad)
+        cross(g, "Up", "Right", pad=pad)
+        cross(g, "Up", pad=pad)     # the two are never let go at the very same moment
+        cross(g, pad=pad)
+        g.wait()
+        yield f"Radial: both together choose the place between, also when let go one after the other ({way})", g.text.count("Start Now") == 2
+        cross(g, "Up", "Right", pad=pad)
+        for _ in range(12):
+            cross(g, "Right", pad=pad)
+        g.wait()
+        yield f"Radial: one of the two held on goes there ({way})", g.text.count("Start Now") == 1 and g.text.count("Off") == 2
+        before = len(list(g.g.SOUNDS.values()))
+        for _ in range(10):
+            cross(g, "Left", pad=pad)
+        yield f"Radial: an empty place is quiet too ({way})", len(list(g.g.SOUNDS.values())) == before
+    g = game({3: "call"})
+    g.hold_right()
+    g.wait(6)
+    cross(g, "Right")
+    g.tick(A, A)
+    for _ in range(4):
+        g.tick()
+    waits = g.g.STOP and seen(g) == []
+    g.g.DOWN = None
+    g.wait(5)
+    yield "Radial: it does not give the controls back while the D-pad is held", waits and seen(g) == ["pressed call true"] and g.free
+
     g = game({3: "enabled", 5: "form"}, ART=True)
     g.hold_right()
     stick(g, 0, -1)

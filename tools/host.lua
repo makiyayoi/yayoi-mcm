@@ -35,7 +35,7 @@ if not unreal then                  -- the game. If the model of any-demon-navi 
                 elseif f == "WasInputKeyJustPressed" then return a == KEY
                 elseif f == "WasInputKeyJustReleased" then return a == UP
                 elseif f == "GetInputAnalogKeyState" then return (STICK or {})[a] or 0
-                elseif f == "IsInputKeyDown" then return a == HOLD end
+                elseif f == "IsInputKeyDown" then return a == HOLD or DOWN ~= nil and DOWN[a] == true end
                 return false
             end,
         }, { __call = function(_, d)
