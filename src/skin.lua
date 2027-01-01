@@ -16,7 +16,7 @@ local PICTURES = {                  -- { path, width, height }
     window = { "/Game/Design/UI/CommonWindow/SSProjects/common_w_01/common_window_01.common_window_01", 2048, 2048 },
 }
 local CELLS = {                     -- where each part is in its picture { picture, x, y, width, height }
-    row = { "options", 18, 117, 1684, 74 },       -- without its soft edges, so that it fills its place
+    row = { "options", 21, 118, 1677, 72 },       -- without its soft edges, so that it fills its place
     knob = { "options", 570, 312, 40, 40 }, arrow = { "options", 10, 396, 48, 68 }, window = { "window", 748, 1148, 1296, 896 },
     title = { "window", 870, 564, 988, 64 }, question = { "window", 608, 782, 1436, 356 }, choice = { "window", 4, 520, 856, 108 },
     inside = { "window", 872, 1272, 1048, 644 },        -- the middle of window, without the light along its edges
@@ -140,6 +140,13 @@ function skin.no_focus(name)
     for _, side in ipairs { " left", " middle", " right" } do screen.take("skin focus " .. name .. side) end
 end
 
+-- A scroll bar. The rail is always there, the thumb (from, long) only if there is something to scroll.
+function skin.rail(name, x, y, width, height, from, long, held)
+    screen.box("skin rail " .. name, x, y, width, height, seen(skin.TRACK, 0.35), 94)
+    if from then screen.box("skin thumb " .. name, x, from, width, long, held and skin.YELLOW or skin.BRASS, 95) else screen.take("skin thumb " .. name) end
+end
+function skin.no_rail(name) screen.take("skin rail " .. name); screen.take("skin thumb " .. name) end
+
 function skin.arrow(key, x, y, right, color, layer) art(key, "arrow", x, y + 2, 14, 20, color, layer or 101, not right) end
 function skin.knob(key, x, y, color) art(key, "knob", x - 13, y - 13, 26, 26, color, 104) end
 
@@ -163,8 +170,9 @@ function skin.question(title, lines, answers, chosen, curtain)
     for i = 1, 5 do screen.middle("drop line" .. i, 0, y + 10 + i * step, lines[i] or "", size, skin.WHITE, 114) end
     for i = 1, 2 do                 -- both look the same but for their color
         local middle, mine = skin.ANSWERS.first + (i - 0.5) * skin.ANSWERS.step, i == chosen
-        art("drop answer " .. i, "choice", -320, middle - 41, 640, 82, rgb(1, 1, 1, 0.7), 113)
-        if mine then long_art("drop plate", "row", -297, middle - 18, 594, 36, PLATE_MINE, 114, 140) end       -- "drop": goes away with the rest
+        -- at three quarters of its size the black inside of the picture starts at whole pixels, 21 from each side, and the plate fills just that
+        art("drop answer " .. i, "choice", -321, middle - 41, 642, 81, rgb(1, 1, 1, 0.7), 113)
+        if mine then long_art("drop plate", "row", -300, middle - 20, 600, 39, PLATE_MINE, 114, 140) end       -- "drop": goes away with the rest
         screen.middle("drop" .. i, 0, middle, skin.fit(answers[i], 18, 500), 18, mine and skin.GOLD or skin.WHITE, 115)
     end
 end

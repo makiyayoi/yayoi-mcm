@@ -617,6 +617,10 @@ local SIZE = TEXT_SIZE
 -- In the game's own look everything keeps the distance GAP from the line around the window, and from the line between the two sides. Plates,
 -- headings, descriptions and key hints start at the same place, the texts on a plate INDENT further in. ARROWS: where a value with arrows starts.
 local GAP, INDENT, ARROWS = 24, 12, 24
+-- There are scroll bars there too, at the right of both sides: how wide, the room before them, and how far beside them a click still counts.
+local bars = { width = 6, gap = 10, beside = 6, shortest = 30,
+               view = {} }          -- where one was moved to { mods =, items =, list = { first = the first row, index = the selected one, key = of what, rows =, count = } }.
+                                    -- Without it the selected row is in the middle
 -- Heights that are not the same in both looks. In the game's own one there is more room around the title, and a gap instead of the line above
 -- the key hints. first is the top of the first plate there.
 local HEIGHTS = {
@@ -637,7 +641,7 @@ local list                          -- the open long list { item = the item, at 
 local spots = {}                    -- the row last looked at in each long list { ["id of the mod/name of the item"] = value of the row }. Forgotten when loading
 local drop                          -- the open list of choices or question, or nil
                                     -- { item = the item, choices = the choices, at = selected number, ask = the question, pick = function that gets the number }
-local drag                          -- what the mouse button holds { name = the item, row = value of the row in a long list, grip = distance from the knob, or step = -1 or 1 on an arrow }, or nil
+local drag                          -- what the mouse button holds { rail = "mods", "items" or "list", grip = distance from the top of the thumb, to = the first row, wait = seconds until the next step }, or { name = the item, row = value of the row in a long list, grip = distance from the knob, or step = -1 or 1 on an arrow }, or nil
 local pad = false                   -- whether a gamepad was used last
 local narrow = false                -- whether it is the narrow shape at the left edge
 
@@ -650,15 +654,15 @@ local function arrange()
         or { left = -284, width = 956, value = 520, title = 55, text = 45, name = 90, help = 104, bar = 138, bar_width = 250 }
     if narrow then shape.left = 20 - screen.half_width() end
     if skin.on then                 -- there is a little less room between the margins
-        if narrow then shape.value, shape.bar_width = 410, 104 else shape.bar_width = 228 end
+        if narrow then shape.value, shape.bar_width = 398, 101 else shape.bar_width = 212 end
     end
     for key, value in pairs(shape) do PANEL[key] = value end
     local line = 10                 -- from the edge of the window to the inside of the line around it
     PANEL.plate = narrow and PANEL.left + line + GAP or PANEL.left - 4 + GAP
-    PANEL.plates = PANEL.left + PANEL.width - line - GAP - PANEL.plate
+    PANEL.plates = PANEL.left + PANEL.width - line - GAP - PANEL.plate - bars.gap - bars.width
     LIST.plate = LIST.left + line + GAP
-    LIST.plates = PANEL.left - 4 - GAP - LIST.plate
-    DROP.width = skin.on and not narrow and 415 or 424
+    LIST.plates = PANEL.left - 4 - GAP - LIST.plate - bars.gap - bars.width
+    DROP.width = skin.on and not narrow and 399 or 424
     DROP.left = (skin.on and PANEL.plate + PANEL.plates or PANEL.left + PANEL.width - MARGIN) - DROP.width
     local from = skin.on and skin or screen
     WHITE, GOLD, DIM, GRAY, KEY, LINE = from.WHITE, from.GOLD, from.DIM, screen.GRAY, skin.on and skin.BRASS or screen.KEY, skin.on and skin.DIM or screen.LINE
@@ -712,6 +716,24 @@ end
 
 -- The number of the first row to show, so that the selected row can be seen.
 local function top(index, count, rows) return math.max(1, math.min(index - rows // 2, count - rows + 1)) end
+
+-- What a scroll bar belongs to, so that it does not stay moved for something else.
+function bars.key_of(which)
+    return which == "mods" and "" or chosen .. "/" .. (which == "list" and list.item.name or pane .. "/" .. (page and page.name or ""))
+end
+
+-- The same as top, but where the scroll bar was moved to, until another row is selected.
+function bars.first_of(which, index, count, rows)
+    local now = bars.view[which]
+    if now and now.index == index and now.count == count and now.rows == rows and now.key == bars.key_of(which) then return now.first end
+    bars.view[which] = nil
+    return top(index, count, rows)
+end
+
+-- Another row was selected with a click: it is in sight, so nothing moves.
+function bars.keep(which, index)
+    if bars.view[which] then bars.view[which].index, bars.view[which].key = index, bars.key_of(which) end
+end
 
 -- Makes sure that something that exists is selected, even if the registrations changed.
 local function settle()
@@ -785,7 +807,7 @@ local function drop_place()
     local count = #drop.choices
     local rows = count <= DROP.rows and count or DROP.rows - 1
     local height = (rows + (count > rows and 1 or 0)) * DROP.step + 2 * DROP.edge
-    local row = at - top(at, #shown(), row_count(shown()))
+    local row = at - bars.first_of("items", at, #shown(), row_count(shown()))
     local places, step = row_places(shown(), at - row), PANEL.step
     local y = places[row + 1].y + step - (skin.on and 0 or 4)
     if y + height > PANEL.first + PANEL.rows * PANEL.step then y = places[row + 1].y - 4 - height end
@@ -820,7 +842,7 @@ local function draw_drop()
         local y, mine = area.first + (row - 1) * area.step, index == drop.at
         if mine and skin.on then skin.focus("drop", area.left + 5, y, area.width - 10, plate(area.step), 107) end
         screen.write("drop" .. row, area.left + 12, y, marked(mine, say(drop.choices[index].title)), TEXT_SIZE, mine and GOLD or WHITE, 34, layer)
-        screen.write("drop now" .. row, area.left + 335, y, index == now and T.now or "", TEXT_SIZE, KEY, 10, layer)
+        screen.write("drop now" .. row, area.left + area.width - 89, y, index == now and T.now or "", TEXT_SIZE, KEY, 10, layer)
     end
     if area.count > area.rows then
         screen.write("drop count", area.left + 12, area.first + area.rows * area.step, marked(false, drop.at .. " / " .. area.count), TEXT_SIZE, GRAY, 34, layer)
@@ -890,7 +912,7 @@ end
 local function draw_list()
     local item, now = list.item, value_of(chosen, list.item)
     for _, name in ipairs { "^item%d", "^value%d", "^head ", "^check ", "^help%d", "^slide %a+ %d", "^skin %a+ %d" } do screen.remove(name) end
-    local first = top(list.at, #item.rows, ROWS.rows)
+    local first = bars.first_of("list", list.at, #item.rows, ROWS.rows)
     if skin.on then
         skin.no_focus("item")
         skin.focus("long", PANEL.plate, ROWS.first + (list.at - first) * ROWS.step, PANEL.plates, plate(ROWS.step), 95)
@@ -919,6 +941,85 @@ local function draw_list()
     draw_keys(lines, ROWS.keys, 6)
 end
 
+-- The scroll bars that are shown now: { which =, x =, y =, height =, count =, rows =, index =, first =, and if there is something to scroll from =, long = }
+function bars.all()
+    local out = {}
+    local function add(which, x, y, height, count, rows, index)
+        local rail = { which = which, x = x + bars.gap, y = y, height = height, count = count, rows = rows, index = index, first = bars.first_of(which, index, count, rows) }
+        if count > rows then
+            rail.long = math.max(bars.shortest, height * rows // count)
+            rail.from = y + math.floor((height - rail.long) * (rail.first - 1) / (count - rows) + 0.5)
+        end
+        out[#out + 1] = rail
+    end
+    if not skin.on then return out end
+    if not narrow then add("mods", LIST.plate + LIST.plates, LIST.first, LIST.rows * LIST.step - 2, #order, LIST.rows, place(chosen)) end
+    local x = PANEL.plate + PANEL.plates
+    if list then add("list", x, ROWS.first, ROWS.rows * ROWS.step - 2, #list.item.rows, ROWS.rows, list.at)
+    else add("items", x, PANEL.first, PANEL.rows * PANEL.step - 2, #shown(), row_count(shown()), at) end
+    return out
+end
+
+function bars.draw()
+    for _, name in ipairs { "mods", "items", "list" } do
+        local there
+        for _, rail in ipairs(bars.all()) do if rail.which == name then there = rail end end
+        if there then skin.rail(name, there.x, there.y, bars.width, there.height, there.from, there.long, drag and drag.rail == name) else skin.no_rail(name) end
+    end
+end
+
+-- Moves the rows so that first is the first one. On the right the selection stays in sight, as it does with the keys. The mod on the left does
+-- not change, because that would change everything on the right.
+function bars.scroll(rail, first)
+    local which, index = rail.which, rail.index
+    local last = first + rail.rows - 1
+    if which == "list" then
+        index = math.max(first, math.min(index, last))
+        list.at = index
+    elseif which == "items" and pane == "items" and (index < first or index > last) then
+        local items = shown()
+        local from, to, step = first, last, 1
+        if index > last then from, to, step = last, first, -1 end
+        for i = from, to, step do if selectable(chosen, items[i]) then index = i; break end end
+        at = index
+    end
+    bars.view[which] = { first = first, index = index, key = bars.key_of(which), rows = rail.rows, count = rail.count }
+end
+
+-- Which row comes first with the thumb at y.
+function bars.row_at(rail, y)
+    return math.max(0, math.min(math.floor((y - rail.y) / (rail.height - rail.long) * (rail.count - rail.rows) + 0.5), rail.count - rail.rows)) + 1
+end
+
+-- A click at x, y on a scroll bar takes the thumb, beside the thumb it comes there first. nil if there is none.
+function bars.take(x, y)
+    for _, rail in ipairs(bars.all()) do
+        if x >= rail.x - bars.beside and x <= rail.x + bars.width + bars.beside and y >= rail.y and y <= rail.y + rail.height then
+            if not rail.from then return false end
+            drag = { rail = rail.which, grip = y - rail.from, wait = 0.08 }
+            if y < rail.from or y > rail.from + rail.long then
+                drag.grip = rail.long // 2
+                bars.scroll(rail, bars.row_at(rail, y - drag.grip))
+            end
+            return true
+        end
+    end
+end
+
+-- While the thumb is held. y: where the mouse is, or nil if it was let go. Not at every frame, as new texts take a moment to appear.
+function bars.pull(y, seconds)
+    local rail
+    for _, one in ipairs(bars.all()) do if one.which == drag.rail and one.from then rail = one end end
+    if not rail then return false end
+    if y then drag.to = bars.row_at(rail, y - drag.grip) end
+    drag.wait = drag.wait - seconds
+    if drag.to and drag.to ~= rail.first and (not y or drag.wait <= 0) then
+        bars.scroll(rail, drag.to)
+        drag.wait, dirty = 0.08, true
+    end
+    return y ~= nil
+end
+
 local function paint()
     settle()
     arrange()
@@ -928,13 +1029,15 @@ local function paint()
     else
         if not skin.on then screen.box("list", LIST.left, TOP, LIST.width, HEIGHT) end
         screen.write("title", skin.on and LIST.plate or LIST.left + MARGIN, TOP + PANEL.head, T.title, 14, skin.on and KEY or WHITE, 36)
-        first = top(place(chosen), #order, LIST.rows)
+        first = bars.first_of("mods", place(chosen), #order, LIST.rows)
     end
     if skin.on then
         local left = narrow and PANEL.left or LIST.left
         skin.window(left, TOP, PANEL.left + PANEL.width - left, HEIGHT, not narrow, not narrow and PANEL.left - 4 or nil)
-        skin.title(PANEL.plate - 9, TOP + 49, PANEL.plates + 18)
-        if narrow then skin.no_focus("mod") end
+        skin.title(PANEL.plate - 9, TOP + 49, PANEL.plates + bars.gap + bars.width + 18)
+        local here = narrow and 0 or place(chosen) - first + 1
+        if here < 1 or here > LIST.rows then skin.no_focus("mod") end
+        bars.draw()
     else screen.box("panel", PANEL.left, TOP, PANEL.width, HEIGHT) end
     for row = 1, narrow and 0 or LIST.rows do
         local id = order[first + row - 1]
@@ -953,9 +1056,9 @@ local function paint()
         skin.no_focus("long")
     end
     local count = row_count(items)
-    first = top(at, #items, count)
+    first = bars.first_of("items", at, #items, count)
     local places = row_places(items, first)
-    if skin.on and pane == "items" then skin.focus("item", PANEL.plate, places[at - first + 1].y, PANEL.plates, plate(PANEL.step), 95) else skin.no_focus("item") end
+    if skin.on and pane == "items" and at >= first and at < first + count then skin.focus("item", PANEL.plate, places[at - first + 1].y, PANEL.plates, plate(PANEL.step), 95) else skin.no_focus("item") end
     for row = 1, PANEL.rows do
         local item = row <= count and items[first + row - 1] or nil
         local mine = item and pane == "items" and first + row - 1 == at
@@ -1275,6 +1378,7 @@ local function open_menu(player, id, item, to)
     dress()
     offer_places()
     open, held, leaving, game_pad, dirty, wanted_at = true, {}, nil, nil, false, nil
+    bars.view = {}
     chosen, pane, at, page = order[1], "mods", 1, nil      -- always starts at the top of the list on the left
     if game.stopped() ~= player then game.stop(player) end
     covers.hide()
@@ -1446,25 +1550,28 @@ local function click(player)
         pick()
         return true
     end
+    local taken = bars.take(x, y)
+    if taken ~= nil then return taken end
     if list then
         local line = x < PANEL.left + PANEL.width and row { left = PANEL.left, width = PANEL.width, first = ROWS.first, step = ROWS.step, rows = ROWS.rows }
-        local index = line and top(list.at, #list.item.rows, ROWS.rows) + line - 1
+        local index = line and bars.first_of("list", list.at, #list.item.rows, ROWS.rows) + line - 1
         if index and list.item.rows[index] then list.at = index; pick_row(); return true end
         if y >= ROWS.amount and y <= ROWS.amount + ROWS.step and amount_slides() then return grab(x, list.item.name, list.item.rows[list.at].value) end
     end
     local line = not narrow and row(LIST)
     if line then
-        local id = order[top(place(chosen), #order, LIST.rows) + line - 1]
+        local id = order[bars.first_of("mods", place(chosen), #order, LIST.rows) + line - 1]
         if not id then return false end
         if id ~= chosen then at = 1 end
         list = nil
         chosen, pane = id, "items"
+        bars.keep("mods", place(id))
         return true
     end
     if list then return false end
     local items = shown()
     local count = row_count(items)
-    local first = top(at, #items, count)
+    local first = bars.first_of("items", at, #items, count)
     line = nil
     for i, one in ipairs(row_places(items, first)) do
         if x >= PANEL.left and x <= PANEL.left + PANEL.width and i <= count and y >= one.y and y < one.y + PANEL.step then line = i end
@@ -1473,6 +1580,7 @@ local function click(player)
     local item = index and items[index]
     if not item or not selectable(chosen, item) then return false end
     pane, at = "items", index
+    bars.keep("items", index)
     local value = x - PANEL.left - PANEL.value
     local wide = has_arrows(item) and 2 * ARROWS + skin.width(shown_value(chosen, item), SIZE) or screen.width(shown_value(chosen, item), TEXT_SIZE)
     if value >= 0 and item.type == "number" and slides(item) then grab(x, item.name)      -- on the number itself, only selects
@@ -1635,7 +1743,15 @@ infinifusion.tick.on(function(frame)
         if dirty or pad ~= was then dirty = false; draw() end
         return
     end
-    if drag then                    -- until the mouse button is let go, only the slider moves
+    if drag and drag.rail then      -- until the mouse button is let go, only the scroll bar moves
+        local x, y
+        if any("click", "IsInputKeyDown") then x, y = screen.mouse(player) end
+        if bars.pull(x and y, frame.seconds) then
+            if dirty then dirty = false; draw() end
+            return
+        end
+        drag, dirty = nil, true
+    elseif drag then                -- or only the slider
         local rule, now, set = dragged()
         local x = rule and any("click", "IsInputKeyDown") and screen.mouse(player)
         if x and not drag.step then
@@ -1654,6 +1770,10 @@ infinifusion.tick.on(function(frame)
     end
     local items, moved, noise = shown(), true, "Cursor"
     local step = repeating("down") and 1 or repeating("up") and -1
+    if bars.view.items and (pressed("use") or pressed("reset") or pressed("left") or pressed("right")) then     -- nothing happens to a row that is out of sight
+        local first = bars.first_of("items", at, #items, row_count(items))
+        if at < first or at >= first + row_count(items) then bars.view.items = nil end
+    end
     -- closing when pressed would let the same press reach the game, so on the gamepad it works when let go
     if any("pad_back", "WasInputKeyJustReleased") or pressed("back") then noise = "Cancel"; back()
     elseif pressed("click") then

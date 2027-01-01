@@ -1959,7 +1959,7 @@ k.wait()
 
 def heights(x):
     """The heights of the row plates on the right, and where the lowest one ends."""
-    found = [p for p in plates(x) if p[0] == -264 and p[2] == 902]
+    found = [p for p in plates(x) if p[0] == -264 and p[2] == 886]
     return {p[3] for p in found}, max(p[1] + p[3] for p in found)
 
 
@@ -1974,6 +1974,72 @@ k.press("BackSpace", "Down")
 k.wait()
 ok("Look: the rows are as high on every page", tall == heights(k)[0] == {28})
 ok("Look: a page with many headings stays above the description, and all of it can be reached", low <= 158 and seen == {title for _, title in LONG})
+
+# the scroll bars, on the same page
+def thumbs(x):
+    """The scroll bars: { left edge: (top, height) of the thumb, or None }"""
+    bars = [p for p in plates(x) if p[2] == 6]
+    found = {}
+    for left, top, _, high in sorted(bars, key=lambda p: -p[3]):
+        found[left] = (top, high) if left in found else None
+    return found
+
+
+def mouse(x, left, top, frames=1):
+    x.g.MX, x.g.MY = 960 + left, 540 + top
+    for _ in range(frames):
+        x.tick(hold="LeftMouseButton")
+
+
+LEFT, RIGHT = -318, 632
+ok("Look: both sides have a rail, and a thumb only where there is more", thumbs(k) == {LEFT: None, RIGHT: None})
+short = plates(k)
+k.press("Up", "Enter")
+k.wait()
+top, high = thumbs(k)[RIGHT]
+ok("Look: the thumb starts at the top", thumbs(k)[LEFT] is None and top == -290 and 30 <= high < 448)
+k.g.MX, k.g.MY = 960 + RIGHT + 3, 540 + top + 5
+k.tick("LeftMouseButton", "LeftMouseButton")
+ok("Look: taking the thumb moves nothing", thumbs(k)[RIGHT] == (top, high) and row(k.text, "Row 0")[0])
+mouse(k, RIGHT + 3, 400, 6)
+ok("Look: pulled down, the last row can be seen, and the selection comes along", thumbs(k)[RIGHT][0] + high == 158 and "Row 28" in k.text and "Row 0\n" not in k.text and "> Row" in k.text)
+mouse(k, RIGHT + 200, 540, 6)
+ok("Look: beside the bar it is still held", thumbs(k)[RIGHT][0] + high == 158)
+mouse(k, RIGHT + 3, -400, 6)
+k.wait()
+ok("Look: and back up", thumbs(k)[RIGHT] == (top, high) and "Row 0\n" in k.text)
+k.g.MX, k.g.MY = 960 + RIGHT, 540 + 150
+k.press("LeftMouseButton")
+k.wait()
+ok("Look: a click on the rail goes there, and chooses nothing", thumbs(k)[RIGHT][0] + high == 158 and "pressed x.long" not in k.log)
+selected = next(t for _, t in LONG if row(k.text, t) and row(k.text, t)[0])
+k.press("Up")
+ok("Look: then the keys go on from the selected row", not row(k.text, selected) or not row(k.text, selected)[0])
+k.g.MX = 960 + LEFT + 3
+text = k.text
+k.press("LeftMouseButton")
+ok("Look: a rail without a thumb does nothing", k.text == text)
+
+# the narrow window of a long list, and a page where nothing else can be selected
+x = skinned()
+x.press("Enter", "Down", "Down", "Down", "Enter")
+x.wait()
+ok("Look: a long list has one rail", len(thumbs(x)) == 1)
+OFF = "{ type = 'toggle', name = 'on', title = 'Enabled', default = false }," + ",".join(f"{{ type = 'button', name = 'b{i}', title = 'Row {i}', enabled_by = 'on' }}" for i in range(30))
+x = Game(before="ART = true")
+x.start(ROOT / "build" / "yayoi-mcm")
+code = f"local done infinifusion.tick.on(function() if not done then done = true infinifusion.mod('makiyayoi.yayoi-mcm').register('x.off', {{ title = 'Off', items = {{ {OFF} }} }}) end end)"
+x.g.start("x.off", lambda name: code if name == "main.lua" else None, x.lua.table("makiyayoi.yayoi-mcm"))
+x.wait()
+x.press("F8", "Enter")
+x.wait()
+x.g.MX, x.g.MY = 960 + RIGHT + 3, 540 + 150
+x.press("LeftMouseButton")
+x.wait()
+ok("Look: rows that cannot be selected can be looked at too", "Row 29" in x.text and "Enabled" not in x.text)
+x.press("Enter")
+x.wait()
+ok("Look: and a key first goes back to the selected row", row(x.text, "Enabled") == (True, "On") and "error" not in x.log)
 
 # the button help of the game, which looks the buttons up in the table when it is drawn
 HELP = """

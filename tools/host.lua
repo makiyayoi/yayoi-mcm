@@ -228,7 +228,7 @@ end
 function save_state() return copy(saves) end
 function load_state(state) saves = copy(state); for _, fn in ipairs(onload) do fn { start = "load" } end end
 -- With ART the rows have a round mark instead of "> ". It is written here as without it, so that the tests can read both.
-local ROW_TEXTS = { [-626] = true, [-252] = true, [-894] = true, [235] = true, [-706] = true }      -- where the texts of rows start
+local ROW_TEXTS = { [-626] = true, [-252] = true, [-894] = true, [235] = true, [-721] = true }      -- where the texts of rows start
 function screen_text()
     local t = {}
     for w in pairs(LIVE) do
