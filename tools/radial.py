@@ -180,12 +180,6 @@ def check():
     quiet = list(g.g.SOUNDS.values())[before:] == [] and "A: Select" in g.text
     stick(g, 0.7, 0.7)
     yield "Radial: an empty place makes no sound, however long the stick points at it", quiet and len(list(g.g.SOUNDS.values())) == before + 1 and g.text.count("Start Now") == 2
-    for _ in range(5):              # the border between two places is at 22.5 degrees
-        stick(g, 0.94, 0.36)
-        stick(g, 0.91, 0.41)
-    yield "Radial: a stick that trembles at the border of two places does not go back and forth", len(list(g.g.SOUNDS.values())) == before + 1
-    stick(g, 1, 0)
-    yield "Radial: clearly past the border it does go on", "A: Select" in g.text
 
     for pad in (True, False):
         way = "D-pad" if pad else "arrow keys"

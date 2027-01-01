@@ -1515,9 +1515,8 @@ local function tick_wheel(player, seconds, any)
         local x = tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[1]))) or 0
         local y = tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[2]))) or 0
         if x * x + y * y >= TILT * TILT then       -- it stays chosen when the stick is let go
-            stick.way = wheel.direction(x, -y * stick.up, stick.way)
-            round.at, pad = stick.way, true
-        else stick.way = nil end
+            round.at, pad = wheel.direction(x, -y * stick.up), true
+        end
     end
     local way = held_way(player, "", seconds)
     if way then round.at, pad = way, false end

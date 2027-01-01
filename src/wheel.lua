@@ -248,13 +248,9 @@ function wheel.tick(seconds)
     painted = true
 end
 
--- The direction of a point counted from the middle, y down: 1 is up, then clockwise. With the one before, it only changes once the point is
--- clearly past the border, so that a trembling stick does not go back and forth.
-local BORDER = 6                    -- degrees
-function wheel.direction(x, y, before)
-    local turn = math.deg(math.atan(x, -y)) % 360
-    if before and math.abs((turn - (before - 1) * 45 + 180) % 360 - 180) <= 22.5 + BORDER then return before end
-    return math.floor(turn / 45 + 0.5) % 8 + 1
+-- The direction of a point counted from the middle, y down: 1 is up, then clockwise.
+function wheel.direction(x, y)
+    return math.floor((math.deg(math.atan(x, -y)) % 360) / 45 + 0.5) % 8 + 1
 end
 
 return wheel
