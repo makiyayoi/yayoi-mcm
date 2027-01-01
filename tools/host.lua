@@ -228,7 +228,7 @@ end
 function save_state() return copy(saves) end
 function load_state(state) saves = copy(state); for _, fn in ipairs(onload) do fn { start = "load" } end end
 -- With ART the rows have a round mark instead of "> ". It is written here as without it, so that the tests can read both.
-local ROW_TEXTS = { [-646] = true, [-258] = true, [-914] = true, [250] = true, [-682] = true }      -- where the texts of rows start
+local ROW_TEXTS = { [-626] = true, [-252] = true, [-894] = true, [235] = true, [-706] = true }      -- where the texts of rows start
 function screen_text()
     local t = {}
     for w in pairs(LIVE) do
@@ -236,7 +236,7 @@ function screen_text()
         if text then
             if ART and text ~= "" and (ROW_TEXTS[at.X] or w.d.slot.Alignment and at.Y > 80) then
                 local red = w.d.set.ColorAndOpacity.SpecifiedColor.R
-                text = ((red == 1 or red == 0.965 or at.X == -646 and red == 0.871) and "> " or "   ") .. text
+                text = ((red == 1 or red == 0.965 or at.X == -626 and red == 0.871) and "> " or "   ") .. text
             end
             t[#t + 1] = { at.Y, at.X, text }
         end

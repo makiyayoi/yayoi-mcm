@@ -96,7 +96,7 @@ function screen.write(key, x, y, text, size, color, limit, layer)
     local head, rest = cut(text, limit)
     if rest ~= "" then text = cut(text, limit - 3) .. "..." end
     if dressed then
-        put(key, { class = "/Script/UMG.TextBlock", parent = MAP_UI, set = screen.letters(text, size, color, color.R == 1 and 2 or 1),
+        put(key, { class = "/Script/UMG.TextBlock", parent = MAP_UI, set = screen.letters(text, size, color, 1),
                    slot = { Anchors = MIDDLE, Alignment = { X = 0, Y = 0.5 }, Position = { X = x, Y = y + 12 }, AutoSize = true, ZOrder = layer or 101 } },
             text .. "|" .. size .. "|" .. color.R .. color.B .. "|" .. x .. "|" .. y)
         return

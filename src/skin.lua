@@ -8,15 +8,15 @@ local function rgb(r, g, b, a) return { R = r, G = g, B = b, A = a or 1 } end
 skin.GOLD, skin.YELLOW, skin.BRASS = rgb(1, 0.807, 0.332), rgb(0.965, 0.638, 0.0296), rgb(0.604, 0.485, 0.198)
 skin.WHITE, skin.DIM, skin.GREEN = rgb(0.871, 0.871, 0.871), rgb(0.198, 0.198, 0.198), rgb(0.314, 0.991, 0.013)
 skin.ASK, skin.TRACK, skin.ARROW = rgb(0.965, 0.638, 0.0296), rgb(0.198, 0.198, 0.198), rgb(0.578, 0.578, 0.578)
-local PLATE, PLATE_DIM, PLATE_MINE = rgb(0.156, 0.144, 0.117, 0.33), rgb(0.061, 0.061, 0.061, 0.33), rgb(1, 0.807, 0.332, 0.5)
-local BULLET = rgb(0.831, 0.831, 0.831)
+local PLATE, PLATE_DIM = rgb(0.156, 0.144, 0.117, 0.33), rgb(0.061, 0.061, 0.061, 0.33)
+local PLATE_MINE, PLATE_LEFT = rgb(1, 0.807, 0.332, 0.6), rgb(1, 0.807, 0.332, 0.24)      -- what is selected: where the keys go now, and on the other side
 
 local PICTURES = {                  -- { path, width, height }
     options = { "/Game/Design/UI/Option/SSProjects/options/options1.options1", 1720, 512 },
     window = { "/Game/Design/UI/CommonWindow/SSProjects/common_w_01/common_window_01.common_window_01", 2048, 2048 },
 }
 local CELLS = {                     -- where each part is in its picture { picture, x, y, width, height }
-    row = { "options", 10, 108, 1700, 92 }, frame = { "options", 10, 210, 1700, 92 },
+    row = { "options", 18, 117, 1684, 74 },       -- without its soft edges, so that it fills its place
     knob = { "options", 570, 312, 40, 40 }, arrow = { "options", 10, 396, 48, 68 }, window = { "window", 748, 1148, 1296, 896 },
     title = { "window", 870, 564, 988, 64 }, question = { "window", 608, 782, 1436, 356 }, choice = { "window", 4, 520, 856, 108 },
     inside = { "window", 872, 1272, 1048, 644 },        -- the middle of window, without the light along its edges
@@ -73,7 +73,7 @@ function skin.width(text, size)
 end
 
 -- The text, or as much of it as there is room for.
-local function fit(text, size, room)
+function skin.fit(text, size, room)
     if skin.width(text, size) <= room then return text end
     local last = 1
     for next in utf8.codes(text, true) do
@@ -118,28 +118,26 @@ function skin.window(left, top, width, height, curtain, divide)
     screen.box("skin back", left, top, width, height, INSIDE, 91)
     screen.box("skin line", left + 9, top + 9, width - 18, height - 18, EDGE, 92)
     art("skin inside", "inside", left + 10, top + 10, width - 20, height - 20, rgb(skin.BRASS.R * 0.75, skin.BRASS.G * 0.75, skin.BRASS.B * 0.75), 93)
-    if divide then screen.box("skin divide", divide, top + 72, 1, height - 102, seen(skin.BRASS, 0.45), 94) else screen.take("skin divide") end
+    if divide then screen.box("skin divide", divide, top + 88, 1, height - 122, seen(skin.BRASS, 0.45), 94) else screen.take("skin divide") end
 end
 
 function skin.title(left, y, width) long_art("skin title", "title", left, y, width, 30, seen(skin.BRASS, 0.9), 94, 60) end
 
--- The plate of a row of the settings, step high. value: where the value column starts. usable: can be selected.
-function skin.row(row, left, y, width, step, value, usable)
-    art("skin row " .. row, "row", left, y - 7, width, step + 7, usable and PLATE or PLATE_DIM, 94)
-    screen.box("skin value " .. row, value - 10, y - 2, left + width - value, step - 4, rgb(0, 0, 0, 0.38), 96)
+-- The plate of a row of the settings. value: where the value column starts. usable: can be selected.
+function skin.row(row, left, y, width, height, value, usable)
+    art("skin row " .. row, "row", left, y, width, height, usable and PLATE or PLATE_DIM, 94)
+    screen.box("skin value " .. row, value - 10, y, left + width - value + 10, height, rgb(0, 0, 0, 0.38), 96)
 end
 function skin.no_row(row)
     for _, name in ipairs { "skin row ", "skin value " } do screen.take(name .. row) end
 end
 
--- The plate and the frame around the selected row. name is for more than one at a time.
-function skin.focus(name, left, y, width, height, layer, plate_only)
-    long_art("skin focus " .. name, "row", left, y, width, height, PLATE_MINE, layer, 140)
-    if plate_only then for _, side in ipairs { " left", " middle", " right" } do screen.take("skin frame " .. name .. side) end
-    else long_art("skin frame " .. name, "frame", left - 2, y - 2, width + 4, height + 4, skin.YELLOW, layer + 2, 60) end
+-- The yellow plate of the selected row, as large as the plates of the others. name is for more than one at a time.
+function skin.focus(name, left, y, width, height, layer, other)
+    long_art("skin focus " .. name, "row", left, y, width, height, other and PLATE_LEFT or PLATE_MINE, layer, 140)
 end
 function skin.no_focus(name)
-    for _, side in ipairs { " left", " middle", " right" } do screen.take("skin focus " .. name .. side); screen.take("skin frame " .. name .. side) end
+    for _, side in ipairs { " left", " middle", " right" } do screen.take("skin focus " .. name .. side) end
 end
 
 function skin.arrow(key, x, y, right, color, layer) art(key, "arrow", x, y + 2, 14, 20, color, layer or 101, not right) end
@@ -161,12 +159,13 @@ function skin.question(title, lines, answers, chosen, curtain)
     local size = #lines > 3 and 14 or 17
     local step = size * 1.6
     local y = -49 - (#lines * step + 8) / 2
-    screen.middle("drop title", 0, y, fit(title, 21, 640), 21, skin.ASK, 114)
+    screen.middle("drop title", 0, y, skin.fit(title, 21, 640), 21, skin.ASK, 114)
     for i = 1, 5 do screen.middle("drop line" .. i, 0, y + 10 + i * step, lines[i] or "", size, skin.WHITE, 114) end
     for i = 1, 2 do                 -- both look the same but for their color
         local middle, mine = skin.ANSWERS.first + (i - 0.5) * skin.ANSWERS.step, i == chosen
-        art("drop answer " .. i, "choice", -320, middle - 41, 640, 82, mine and skin.YELLOW or rgb(1, 1, 1, 0.7), 113)
-        screen.middle("drop" .. i, 0, middle, fit(answers[i], 18, 500), 18, mine and skin.ASK or skin.WHITE, 114)
+        art("drop answer " .. i, "choice", -320, middle - 41, 640, 82, rgb(1, 1, 1, 0.7), 113)
+        if mine then skin.focus("answer", -297, middle - 18, 594, 36, 113) end
+        screen.middle("drop" .. i, 0, middle, skin.fit(answers[i], 18, 500), 18, mine and skin.GOLD or skin.WHITE, 114)
     end
 end
 
