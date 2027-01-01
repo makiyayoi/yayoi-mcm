@@ -468,13 +468,11 @@ local function try(what, ...)
     return ok
 end
 
-local relook = false                -- the look was switched
 local function set_value(id, item, value)
     if value == value_of(id, item) then return end
     if item.own then
         item.value = value
         if item == WHEEL then show_places(value) end
-        if item.name == "game_look" and id == ME then relook = true end
         queue[#queue + 1] = { "changed", id, item.name, value }
         return
     end
@@ -1119,23 +1117,11 @@ local function draw()
     paint()
 end
 
--- Only in this test build: a switch at the end of MCM Settings between the game's own look and the plain one. It is not saved.
-local LOOK = { name = "game_look", type = "toggle", title = "Game Look (Test)", own = true, value = true, default = true, no_default = true, quiet = true, home = mods[ME],
-               help = { ja = "この画面を、ゲーム本体に似た見た目にする\n試作の間だけの項目で、セーブデータには残らない", en = "Makes this screen look like the game's own windows\nOnly in this test version, and not saved",
-                        ko = "이 화면을 게임 본편과 비슷한 모습으로 바꿉니다\n시험판에만 있는 항목이며 세이브 데이터에 남지 않습니다",
-                        ["zh-Hans"] = "让此画面的外观接近游戏本体\n仅测试版提供，不会写入存档", ["zh-Hant"] = "讓此畫面的外觀接近遊戲本體\n僅測試版提供，不會寫入存檔" } }
-local offered = false
-
 -- Chooses the look for the screen that opens now.
 local function dress()
-    if broken or not LOOK.value then skin.off(); return end
+    if broken then return end
     local ok, why = skin.prepare(language)
-    if not ok then infinifusion.log("plain boxes, as the game's own look is not there: " .. tostring(why)); return end
-    if not offered then             -- not before it is known to work
-        offered = true
-        table.insert(mods[ME].items, #mods[ME].items, LOOK)
-        table.insert(mods[ME].all, LOOK)
-    end
+    if not ok then infinifusion.log("plain boxes, as the game's own look is not there: " .. tostring(why)) end
 end
 
 -- How long opening takes, for the log: the longest frame of the first half second, and the time of each step if there is a clock.
@@ -1722,11 +1708,6 @@ infinifusion.tick.on(function(frame)
         game_pad = uses
     end
 
-    if relook then                  -- everything again in the other look
-        relook, dirty = false, true
-        screen.clear()
-        dress()
-    end
     if flash then
         flash.left = flash.left - frame.seconds
         if flash.left <= 0 then flash, dirty = nil, true end
