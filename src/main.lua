@@ -625,7 +625,7 @@ local HEIGHTS = {
     [true] = { title = 28, list = -290, list_rows = 23, panel = -290, step = 30, help = 175, keys = 234,
                rows = -290, row_step = 26, amount = 161, note = 182, row_keys = 211 },
 }
-local ROOM, TIGHT, LOWEST = 17, 13, 26      -- there, the room above a heading, the one on a page that is too full, and the lowest height of a row before that
+local ROOM, LETTERS = 17, 15        -- there, the room above a heading, and how high its letters are
 
 local open = false
 local round                         -- the open radial menu { wheel = the number of the wheel, not counting empty ones, rest = seconds until something can be chosen after changing it, at = the chosen place or nil, mouse = { x, y }, after = function for when the buttons are let go }, or nil
@@ -743,36 +743,40 @@ end
 -- How high the plate of a row is. The rest is the gap to the next one.
 local function plate(step) return step - 2 end
 
--- Where the rows of the settings are: { [row] = { y =, text = the height of its texts } }, and how high a row is. In the game's own look a
--- heading has room above it and half as much below. If the rows would not fit any more then, they all get a little lower, so that there are
--- as many as ever.
-local function row_places(items, first)
-    local out, step, room, y = {}, PANEL.step, ROOM, PANEL.first
-    local LETTERS = 15              -- how high the letters of a heading are
-    local function high(row) return (row > 1 and room or 0) + LETTERS + room // 2 end
-    local count, whole = math.min(#items, PANEL.rows), PANEL.rows * PANEL.step
-    if skin.on and count > 0 then
-        local most = 0              -- the most headings that can be seen at once, so that nothing changes its height on the way down
-        for from = 1, #items - count + 1 do
-            local heads = 0
-            for i = from, from + count - 1 do if items[i].type == "header" then heads = heads + 1 end end
-            most = math.max(most, heads)
+-- How much a heading takes in the game's own look: room above it, unless it is the first row, and half as much below.
+local function heading(row) return (row > 1 and ROOM or 0) + LETTERS + ROOM // 2 end
+
+-- How many rows of items are shown at once. Every row is as high as on any other page, so there are fewer where the headings take more room.
+-- The same number all the way down, so that nothing jumps.
+local function row_count(items)
+    if not skin.on then return PANEL.rows end
+    local whole, count = PANEL.rows * PANEL.step, math.min(#items, PANEL.rows)
+    local function fits()
+        for first = 1, #items - count + 1 do
+            local sum = 0
+            for row = 1, count do sum = sum + (items[first + row - 1].type == "header" and heading(row) or PANEL.step) end
+            if sum > whole then return false end
         end
-        local function fitting() return count > most and math.min(PANEL.step, (whole - most * high(2)) // (count - most)) or PANEL.step end
-        step = fitting()
-        if step < LOWEST then room = TIGHT; step = fitting() end
+        return true
     end
+    while count > 1 and not fits() do count = count - 1 end
+    return count
+end
+
+-- Where the rows of the settings are: { [row] = { y =, text = the height of its texts } }.
+local function row_places(items, first)
+    local out, y = {}, PANEL.first
     for row = 1, PANEL.rows do
         local item = items[first + row - 1]
         if skin.on and item and item.type == "header" then
-            out[row] = { y = y, text = y - 5 + (row > 1 and room or 0) }
-            y = y + high(row)
+            out[row] = { y = y, text = y - 5 + (row > 1 and ROOM or 0) }
+            y = y + heading(row)
         else
-            out[row] = { y = y, text = skin.on and y + plate(step) // 2 - 12 or y }
-            y = y + step
+            out[row] = { y = y, text = skin.on and y + plate(PANEL.step) // 2 - 12 or y }
+            y = y + PANEL.step
         end
     end
-    return out, step
+    return out
 end
 
 -- Where the list of choices goes. Below the item, or above it if it does not fit into the rows of the settings.
@@ -781,8 +785,8 @@ local function drop_place()
     local count = #drop.choices
     local rows = count <= DROP.rows and count or DROP.rows - 1
     local height = (rows + (count > rows and 1 or 0)) * DROP.step + 2 * DROP.edge
-    local row = at - top(at, #shown(), PANEL.rows)
-    local places, step = row_places(shown(), at - row)
+    local row = at - top(at, #shown(), row_count(shown()))
+    local places, step = row_places(shown(), at - row), PANEL.step
     local y = places[row + 1].y + step - (skin.on and 0 or 4)
     if y + height > PANEL.first + PANEL.rows * PANEL.step then y = places[row + 1].y - 4 - height end
     return { left = DROP.left, width = DROP.width, y = y, height = height, first = y + DROP.edge, step = DROP.step,
@@ -948,11 +952,12 @@ local function paint()
     if skin.on then
         skin.no_focus("long")
     end
-    first = top(at, #items, PANEL.rows)
-    local places, step = row_places(items, first)
-    if skin.on and pane == "items" then skin.focus("item", PANEL.plate, places[at - first + 1].y, PANEL.plates, plate(step), 95) else skin.no_focus("item") end
+    local count = row_count(items)
+    first = top(at, #items, count)
+    local places = row_places(items, first)
+    if skin.on and pane == "items" then skin.focus("item", PANEL.plate, places[at - first + 1].y, PANEL.plates, plate(PANEL.step), 95) else skin.no_focus("item") end
     for row = 1, PANEL.rows do
-        local item = items[first + row - 1]
+        local item = row <= count and items[first + row - 1] or nil
         local mine = item and pane == "items" and first + row - 1 == at
         local y, color = places[row].text, mine and GOLD or item and not usable(chosen, item) and DIM or WHITE
         local empty = row == 1 and #items == 0 and (mod.old and T.old:format(mod.old, VERSION) or mod.broken and T.broken or T.nothing) or ""
@@ -966,7 +971,7 @@ local function paint()
         local text = item and fitting(shown_value(chosen, item), SIZE, PANEL.plate + PANEL.plates - INDENT - x - (arrows and 2 * ARROWS or toggle and CHECK.text or 0)) or ""
         if skin.on then
             if item and not head then
-                skin.row(row, PANEL.plate, places[row].y, PANEL.plates, plate(step), x, color ~= DIM)
+                skin.row(row, PANEL.plate, places[row].y, PANEL.plates, plate(PANEL.step), x, color ~= DIM)
             else skin.no_row(row) end
             if arrows then
                 local arrow = mine and skin.YELLOW or color == DIM and DIM or skin.ARROW
@@ -1458,11 +1463,11 @@ local function click(player)
     end
     if list then return false end
     local items = shown()
-    local first = top(at, #items, PANEL.rows)
-    local places, step = row_places(items, first)
+    local count = row_count(items)
+    local first = top(at, #items, count)
     line = nil
-    for i, one in ipairs(places) do
-        if x >= PANEL.left and x <= PANEL.left + PANEL.width and y >= one.y and y < one.y + step then line = i end
+    for i, one in ipairs(row_places(items, first)) do
+        if x >= PANEL.left and x <= PANEL.left + PANEL.width and i <= count and y >= one.y and y < one.y + PANEL.step then line = i end
     end
     local index = line and first + line - 1
     local item = index and items[index]

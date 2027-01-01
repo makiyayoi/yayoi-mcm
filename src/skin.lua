@@ -164,8 +164,8 @@ function skin.question(title, lines, answers, chosen, curtain)
     for i = 1, 2 do                 -- both look the same but for their color
         local middle, mine = skin.ANSWERS.first + (i - 0.5) * skin.ANSWERS.step, i == chosen
         art("drop answer " .. i, "choice", -320, middle - 41, 640, 82, rgb(1, 1, 1, 0.7), 113)
-        if mine then skin.focus("answer", -297, middle - 18, 594, 36, 113) end
-        screen.middle("drop" .. i, 0, middle, skin.fit(answers[i], 18, 500), 18, mine and skin.GOLD or skin.WHITE, 114)
+        if mine then long_art("drop plate", "row", -297, middle - 18, 594, 36, PLATE_MINE, 114, 140) end       -- "drop": goes away with the rest
+        screen.middle("drop" .. i, 0, middle, skin.fit(answers[i], 18, 500), 18, mine and skin.GOLD or skin.WHITE, 115)
     end
 end
 

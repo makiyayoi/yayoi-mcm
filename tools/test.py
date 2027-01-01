@@ -1438,6 +1438,23 @@ k.press("LeftMouseButton")
 k.wait()
 ok("Look: a click on the second answer chooses it", "> Cancel\n" not in k.text and row(k.text, "Text Size")[1] == "30")
 ok("Look: the sounds of the game", {"Cursor", "Decide", "Cancel"} <= set(k.g.SOUNDS.values()))
+
+
+def plates(x):
+    """Every widget of the look but those of the rows' texts: how many there are at each place."""
+    return sorted((w.d.slot.Position.X, w.d.slot.Position.Y, w.d.slot.Size.X, w.d.slot.Size.Y) for w in x.g.LIVE if w.d.slot.Size)
+
+
+x = skinned()           # a new one, in which no question was open yet
+x.press("Enter")
+while not row(x.text, "Reset All")[0]:
+    x.press("Down")
+x.wait()
+before = plates(x)
+for answers in ("Enter", "BackSpace"), ("Enter", "Down", "Up", "BackSpace"), ("Enter", "Enter"):
+    x.press(*answers)
+    x.wait()
+    ok(f"Look: a question leaves nothing behind ({', '.join(answers)})", plates(x) == before)
 k.press("BackSpace", "Down", "Enter", "Up", "Up")
 ok("Look: the switch of the test build", row(k.text, "Game Look (Test)") == (True, "On"))
 k.press("Enter")
@@ -1925,6 +1942,38 @@ k.press("F8")
 k.wait()
 opened("nobody")
 ok("A mod that is not registered is an error", "open takes the id of a registered mod" in k.log and k.free)
+
+# a page with many rows and headings, beside a short one
+LONG = [("header", f"Group {i // 9}") if i % 9 == 2 else ("button", f"Row {i}") for i in range(30)]
+SHORT = [("button", "One"), ("button", "Two")]
+k = Game(before="ART = true")
+k.start(ROOT / "build" / "yayoi-mcm")
+for id, rows in ("x.long", LONG), ("x.short", SHORT):
+    items = ",".join("{ type = '%s', title = '%s'%s }" % (kind, title, "" if kind == "header" else f", name = '{title}'") for kind, title in rows)
+    code = f"local done infinifusion.tick.on(function() if not done then done = true infinifusion.mod('makiyayoi.yayoi-mcm').register('{id}', {{ title = '{id}', items = {{ {items} }} }}) end end)"
+    k.g.start(id, lambda name, code=code: code if name == "main.lua" else None, k.lua.table("makiyayoi.yayoi-mcm"))
+k.wait()
+k.press("F8")
+k.wait()
+
+
+def heights(x):
+    """The heights of the row plates on the right, and where the lowest one ends."""
+    found = [p for p in plates(x) if p[0] == -264 and p[2] == 902]
+    return {p[3] for p in found}, max(p[1] + p[3] for p in found)
+
+
+seen, tall, low = set(), set(), 0
+k.press("Enter")
+for _ in range(len(LONG)):
+    high, end = heights(k)
+    tall, low = tall | high, max(low, end)
+    seen |= {title for _, title in LONG if re.search(rf"^(> |   )?{title}$", k.text, re.M)}
+    k.press("Down")
+k.press("BackSpace", "Down")
+k.wait()
+ok("Look: the rows are as high on every page", tall == heights(k)[0] == {28})
+ok("Look: a page with many headings stays above the description, and all of it can be reached", low <= 158 and seen == {title for _, title in LONG})
 
 # the button help of the game, which looks the buttons up in the table when it is drawn
 HELP = """
