@@ -181,6 +181,15 @@ def check():
     stick(g, 0.7, 0.7)
     yield "Radial: an empty place makes no sound, however long the stick points at it", quiet and len(list(g.g.SOUNDS.values())) == before + 1 and g.text.count("Start Now") == 2
 
+    g = game({3: "go", "key": "P"}, ART=True)
+    g.press("P")
+    g.wait(6)
+    g.g.MX, g.g.MY = 960, 540 + 250
+    g.tick()
+    g.press("LeftMouseButton")
+    g.wait()
+    yield "Radial: a click on an empty place does nothing, as in 1.1.0", "Start Now" in g.text and not g.free
+
     for pad in (True, False):
         way = "D-pad" if pad else "arrow keys"
         g = game({2: "go", 3: "enabled", 4: "form", 5: "call", "key": "P"}, ART=True)

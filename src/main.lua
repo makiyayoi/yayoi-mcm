@@ -93,7 +93,7 @@ end
 
 -- Chooses the text for the language from a text or { en = "...", ja = "..." }.
 -- Shortens the code to look further (zh-Hans-CN, zh-Hans, zh), then takes en, then ja.
-local function say(value)
+local function choose_text(value)
     if type(value) ~= "table" then return value and tostring(value) or "" end
     local code = language
     while code do
@@ -102,6 +102,13 @@ local function say(value)
     end
     return value.en or value.ja or value[next(value)]
 end
+
+-- A text that is not UTF-8, for example from a file saved in another encoding, would keep the whole screen from being drawn.
+local function clean(text)
+    return utf8.len(text, 1, -1, true) and text or (text:gsub("[\128-\255]", "?"))
+end
+
+local function say(value) return clean(choose_text(value)) end
 
 local function possible(item, value)
     if item.type == "toggle" then return type(value) == "boolean" end
@@ -606,7 +613,7 @@ local HELP = { first = 166, step = 23, line = 219, keys = 230, action = 230 }   
 -- The shape of a long list (list). amount and note are the heights of the number of the row and of the note.
 local ROWS = { first = -314, step = 27, rows = 17, amount = 158, note = 181, line = 211, keys = 222 }
 -- The list of choices. left follows the value column. With more than rows, one row less and "number / total" below.
-local DROP = { width = 424, step = 27, rows = 7, edge = 6 }
+local DROP = { width = 424, step = 27, rows = 7, edge = 6, now = 97 }
 -- A slider in the value column: the number, "<", the bar, ">". arrow is the room for "<" and ">", knob the size of the knob.
 -- Where the arrows and the bar start, and how long the bar is, depends on the shape (arrange).
 local SLIDER = { arrow = 18, knob = 8, tall = 18, middle = 13 }
@@ -665,6 +672,12 @@ local function arrange()
     DROP.width, DROP.edge = 424, skin.on and 4 or 6
     if skin.on then DROP.width = PANEL.plate + PANEL.plates - (PANEL.left + PANEL.value - 10) end     -- exactly below the value
     DROP.left = (skin.on and PANEL.plate + PANEL.plates or PANEL.left + PANEL.width - MARGIN) - DROP.width
+    if skin.on and drop and not drop.ask then       -- or wider, to the left, if a choice needs more room. The room for "Current" is always kept
+        local most = 0
+        for _, choice in ipairs(drop.choices) do most = math.max(most, skin.width(screen.cut(say(choice.title), 34), TEXT_SIZE)) end
+        local wide = math.max(DROP.width, math.min(PANEL.plates, math.ceil(most) + 12 + DROP.now))
+        DROP.left, DROP.width = DROP.left + DROP.width - wide, wide
+    end
     local from = skin.on and skin or screen
     WHITE, GOLD, DIM, GRAY, KEY, LINE = from.WHITE, from.GOLD, from.DIM, screen.GRAY, skin.on and skin.BRASS or screen.KEY, skin.on and skin.DIM or screen.LINE
     local at_y = HEIGHTS[skin.on]
@@ -820,6 +833,11 @@ end
 local function marked(mine, text) return skin.on and text or (mine and "> " or "   ") .. text end
 -- There, as much of a text as there is room for in pixels. In the plain look the limits in characters do that.
 local function fitting(text, size, room) return skin.on and skin.fit(text, size, room) or text end
+-- There, the size that a number needs to end before the left arrow of its slider, which is drawn 24 to the left of the bar.
+local function number_size(text, size, from)
+    while skin.on and size > 8 and skin.width(text, size) > SLIDER.left - 28 - from do size = size - 1 end
+    return size
+end
 -- Where the texts of the rows start, and all others.
 local function inner() return skin.on and PANEL.plate + INDENT or PANEL.left + MARGIN end
 local function edge() return skin.on and PANEL.plate or PANEL.left + MARGIN end
@@ -842,7 +860,7 @@ local function draw_drop()
         local index = area.from + row - 1
         local y, mine = area.first + (row - 1) * area.step, index == drop.at
         if mine and skin.on then skin.focus("drop", area.left + DROP.edge, y, area.width - 2 * DROP.edge, plate(area.step), 107) end
-        screen.write("drop" .. row, area.left + 12, y, marked(mine, say(drop.choices[index].title)), TEXT_SIZE, mine and GOLD or WHITE, 34, layer)
+        screen.write("drop" .. row, area.left + 12, y, fitting(marked(mine, say(drop.choices[index].title)), TEXT_SIZE, area.width - 12 - DROP.now), TEXT_SIZE, mine and GOLD or WHITE, 34, layer)
         screen.write("drop now" .. row, area.left + area.width - 89, y, index == now and T.now or "", TEXT_SIZE, KEY, 10, layer)
     end
     if area.count > area.rows then
@@ -928,7 +946,7 @@ local function draw_list()
     local help = screen.wrap(say(item.help), PANEL.help)
     local above, below = item.amount and amount_text(item, item.rows[list.at]), say(item.note)
     if not above and below == "" then above, below = help[1] or "", help[2] or "" end
-    screen.write("amount", edge(), ROWS.amount, above or "", TEXT_SIZE, item.amount and GOLD or WHITE, 70)
+    screen.write("amount", edge(), ROWS.amount, above or "", amount_slides() and number_size(above, TEXT_SIZE, edge()) or TEXT_SIZE, item.amount and GOLD or WHITE, 70)
     if amount_slides() then draw_slider("amount", ROWS.amount, item.amount, item.rows[list.at].amount, nil, GOLD) else screen.remove("^slide ") end
     screen.write("note", edge(), ROWS.note, below, TEXT_SIZE, WHITE, 70)
     if not skin.on then screen.box("line", PANEL.left + MARGIN, ROWS.line, PANEL.width - 2 * MARGIN, 1, screen.LINE) end
@@ -1050,7 +1068,7 @@ local function paint()
             id and fitting(marked(mine, say(mods[id].title)), TEXT_SIZE, LIST.plates - 2 * INDENT) or "", TEXT_SIZE,
             id and mods[id].broken and screen.RED or mine and (pane == "mods" and GOLD or WHITE) or GRAY, 38)
     end
-    screen.write("name", edge(), TOP + PANEL.head, (say(mod.title) .. (list and " - " .. say(list.item.title) .. "  " .. list.at .. " / " .. #list.item.rows or page and " - " .. say(page.title) or (mod.version and "  v" .. mod.version or "") .. (mod.author and "  by " .. mod.author or ""))):gsub("%s*[\r\n]+%s*", " "), 14, skin.on and GOLD or WHITE, PANEL.name)
+    screen.write("name", edge(), TOP + PANEL.head, (say(mod.title) .. (list and " - " .. say(list.item.title) .. "  " .. list.at .. " / " .. #list.item.rows or page and " - " .. say(page.title) or clean((mod.version and "  v" .. mod.version or "") .. (mod.author and "  by " .. mod.author or "")))):gsub("%s*[\r\n]+%s*", " "), 14, skin.on and GOLD or WHITE, PANEL.name)
     if list then draw_list(); return end
     for _, name in ipairs { "^row%d", "^slide %a+ amount$", "^amount$", "^note$", "^key6$", "^action6$" } do screen.remove(name) end
     if skin.on then
@@ -1086,10 +1104,10 @@ local function paint()
         if item and item.bar then draw_slider(row, y, item, value_of(chosen, item), not item.no_default and item.default or nil, color)
         else screen.remove("^slide %a+ " .. row .. "$") end
         if toggle then draw_check(row, x, y, seen_value(chosen, item), color) else screen.remove("^check %a+ " .. row .. "$") end
-        screen.write("value" .. row, x + (toggle and CHECK.text or arrows and ARROWS or 0), y, text, SIZE, color, PANEL.text)
+        screen.write("value" .. row, x + (toggle and CHECK.text or arrows and ARROWS or 0), y, text, item and item.bar and number_size(text, SIZE, x) or SIZE, color, PANEL.text)
     end
     local item = pane == "items" and items[at]
-    local help = screen.wrap(drop and drop.ask and (skin.on and "" or say(drop.ask)) or item and say(item.help) or mod.old and T.update or mod.broken and T.why .. mod.broken or "", PANEL.help)
+    local help = screen.wrap(drop and drop.ask and (skin.on and "" or say(drop.ask)) or item and say(item.help) or mod.old and T.update or mod.broken and T.why .. clean(mod.broken) or "", PANEL.help)
     local also = item and item.type == "key" and not drop and users(value_of(chosen, item), item)
     if also then help[2] = T.also:format(also) end
     for i = 1, 2 do screen.write("help" .. i, edge(), HELP.first + (i - 1) * HELP.step, help[i] or "", 12, not item and mod.broken and screen.RED or WHITE, PANEL.help + 4) end
@@ -1535,9 +1553,11 @@ local function tick_wheel(player, seconds, any)
             round.at = mx * mx + my * my > wheel.DISC * wheel.DISC and wheel.direction(mx, my) or nil
         end
     end
-    if round.at ~= was and not wheel_now()[round.at] then round.at = nil end      -- an empty place is no choice
+    local empty = round.at and not wheel_now()[round.at]
+    if empty then round.at = nil end        -- an empty place is no choice
     if step and dirty or round.at ~= was and round.at then skin.sound("Cursor") end
-    if clicked and not round.at then skin.sound("Cancel"); round.after = close_wheel      -- a click in the middle
+    if clicked and empty then               -- nothing happens there
+    elseif clicked and not round.at then skin.sound("Cancel"); round.after = close_wheel      -- a click in the middle
     elseif clicked or any("use", "WasInputKeyJustPressed") then choose(player) end
     if round.at ~= was or pad ~= was_pad or dirty then dirty = false; show_wheel() end
     wheel.tick(seconds)
@@ -1662,10 +1682,15 @@ infinifusion.tick.on(function(frame)
         if not any(name, "IsInputKeyDown") then held[name] = nil; return false end
         held[name], lasting[name] = held[name] - frame.seconds, lasting[name] + frame.seconds
         if held[name] > 0 then return false end
-        held[name] = list and 0.05 or 0.08
+        -- Drawing everything in every frame makes the next one even slower, so in a slow frame it waits until the game has caught up
+        held[name] = frame.seconds > 0.11 and 0.3 or list and 0.05 or 0.08
         return true
     end
 
+    if wanted_at and not open then
+        wanted_at.left = wanted_at.left - frame.seconds
+        if wanted_at.left < 0 then infinifusion.log("not opened for " .. wanted_at.id .. ": the player is not free"); wanted_at = nil end
+    end
     if round then was_stopped = true; tick_wheel(player, frame.seconds, any); return end
 
     -- To an own screen: let the other mod open it once the buttons of the game are fully back (so that not both stop them at once)
@@ -1689,9 +1714,7 @@ infinifusion.tick.on(function(frame)
         local wanted = pressed("menu")
         if wanted_at and not wanted then
             local to = wanted_at
-            to.left = to.left - frame.seconds
             if free and not game.busy(player) and not game.restoring() then long, told = nil, nil; open_menu(player, nil, nil, to); return end
-            if to.left < 0 then wanted_at = nil; infinifusion.log("not opened for " .. to.id .. ": the player is not free") end
         end
         if pressed("pad_menu") then long = 0
         elseif long and not any("pad_menu", "IsInputKeyDown") then long = nil

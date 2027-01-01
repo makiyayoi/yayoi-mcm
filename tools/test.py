@@ -2143,6 +2143,46 @@ k.hold_right()
 k.g.other_device(True)
 ok("Button help: the same with the radial menu", helped(k) == "X" and k.g.FLASH == 0 and k.g.ROWS == 0)
 
+# texts that another mod gave in a wrong encoding, and texts that are longer than usual in the narrow window
+ODD = """
+local done
+infinifusion.tick.on(function()
+    if done then return end
+    done = true
+    infinifusion.mod("makiyayoi.yayoi-mcm").register("odd", { title = "Odd \\131e", author = "\\130", items = { { name = "p", type = "page", title = "Page", preview = true },
+        { name = "c", type = "choice", title = "Choice", page = "p", default = 1, choices = { { value = 1, title = "Everything But The Enemies" }, { value = 2, title = "Relics & Macca (More Battles)" } } },
+        { name = "n", type = "number", title = "Number", page = "p", default = 10000, min = 0, max = 10000, unit = " m/s" } } })
+end)"""
+for art in ("ART = true", ""):
+    x = Game(before=art)
+    x.start(ROOT / "build" / "yayoi-mcm")
+    client(x, "odd", ODD)
+    x.wait()
+    x.press("F8")
+    x.wait()
+    ok(f"A text that is not UTF-8 is shown with question marks ({art or 'plain'})", "Odd ?e" in x.text and "by ?" in x.text and "does not work" not in x.log)
+    x.press("F8")
+    x.wait()
+    ok(f"and the controls come back ({art or 'plain'})", x.free)
+
+
+def text_part(g, text):
+    return next(w["d"] for w in g.g.LIVE if w["d"]["set"]["Text"] == text)
+
+
+x = Game(before="ART = true")
+x.start(ROOT / "build" / "yayoi-mcm")
+client(x, "odd", ODD)
+x.wait()
+x.press("F8", "Enter", "Enter", "Enter")
+x.wait()
+first, now = text_part(x, "Relics & Macca (More Battles)")["slot"], text_part(x, "Current")["slot"]
+ok("In the narrow window the open choices are wide enough for their texts", now["Position"]["X"] - first["Position"]["X"] > 200 and now["Position"]["X"] < -940 + 680 - 80)
+x.press("BackSpace")
+x.wait()
+sizes = {name: text_part(x, name)["set"]["Font.Size"] for name in ("Number", "10000 m/s")}
+ok("A long number beside its slider is written smaller, so that it ends before the arrow", sizes["10000 m/s"] < sizes["Number"] == 13)
+
 # the radial menu
 for label, fine in radial.check():
     ok(label, fine)
