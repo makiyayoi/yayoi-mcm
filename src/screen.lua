@@ -17,7 +17,7 @@ local MAP_UI = { class = "/Game/Blueprints/UI/Map/WB_MapUI" }
 local widgets, shown = {}, {}
 local font                          -- a font of the game that has Japanese. nil before looking for it
 
-local dressed                       -- the font of the game's own look { font =, above = how far its letters reach above the line }, or nil for the plain look
+local dressed                       -- the font of the game's own look { font = }, or nil for the plain look
 screen.failed = nil                 -- why a part with a picture could not be made
 
 function screen.forget_font() font = nil end
@@ -97,7 +97,7 @@ function screen.write(key, x, y, text, size, color, limit, layer)
     if rest ~= "" then text = cut(text, limit - 3) .. "..." end
     if dressed then
         put(key, { class = "/Script/UMG.TextBlock", parent = MAP_UI, set = screen.letters(text, size, color, color.R == 1 and 2 or 1),
-                   slot = { Anchors = MIDDLE, Position = { X = x, Y = y + math.floor((1 - dressed.above) * size * 4 / 3 + 0.5) }, AutoSize = true, ZOrder = layer or 101 } },
+                   slot = { Anchors = MIDDLE, Alignment = { X = 0, Y = 0.5 }, Position = { X = x, Y = y + 12 }, AutoSize = true, ZOrder = layer or 101 } },
             text .. "|" .. size .. "|" .. color.R .. color.B .. "|" .. x .. "|" .. y)
         return
     end
@@ -121,7 +121,6 @@ end
 -- A text around a point, only in the game's own look.
 function screen.middle(key, x, y, text, size, color, layer)
     if text == "" and not widgets[key] then return end
-    y = y + math.floor((0.88 - dressed.above) * size * 4 / 3 + 0.5)
     put(key, { class = "/Script/UMG.TextBlock", parent = MAP_UI, set = screen.letters(text, size, color, 2),
                slot = { Anchors = MIDDLE, Alignment = { X = 0.5, Y = 0.5 }, Position = { X = x, Y = y }, AutoSize = true, ZOrder = layer } },
         text .. "|" .. size .. "|" .. color.R .. color.B .. "|" .. x .. "|" .. y)

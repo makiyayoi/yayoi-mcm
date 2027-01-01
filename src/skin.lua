@@ -14,18 +14,16 @@ local BULLET = rgb(0.831, 0.831, 0.831)
 local PICTURES = {                  -- { path, width, height }
     options = { "/Game/Design/UI/Option/SSProjects/options/options1.options1", 1720, 512 },
     window = { "/Game/Design/UI/CommonWindow/SSProjects/common_w_01/common_window_01.common_window_01", 2048, 2048 },
-    line = { "/Game/Design/UI/NameEntry/entry/entry_01.entry_01", 1024, 256 },
 }
 local CELLS = {                     -- where each part is in its picture { picture, x, y, width, height }
     row = { "options", 10, 108, 1700, 92 }, frame = { "options", 10, 210, 1700, 92 }, bullet = { "options", 620, 312, 40, 40 },
     knob = { "options", 570, 312, 40, 40 }, arrow = { "options", 10, 396, 48, 68 }, window = { "window", 748, 1148, 1296, 896 },
     title = { "window", 870, 564, 988, 64 }, question = { "window", 608, 782, 1436, 356 }, choice = { "window", 4, 520, 856, 108 },
-    chosen = { "window", 4, 366, 1024, 144 }, ring = { "window", 1848, 130, 152, 152 }, mark = { "window", 1660, 266, 84, 84 },
-    glow = { "line", 10, 156, 920, 80 },
+    inside = { "window", 872, 1272, 1048, 644 },        -- the middle of window, without the light along its edges
+    ring = { "window", 1848, 130, 152, 152 }, mark = { "window", 1660, 266, 84, 84 },
 }
 local FONT = "/Game/Design/Font/FOT-RodinCattleyaPro-DB_Font.FOT-RodinCattleyaPro-DB_Font"      -- another one in some languages, under the same name
--- How far the letters reach above their line, and the widths of the characters from space to "~" (each "0" + n is n / 40 of the size)
-local ABOVE = { ja = 0.88, en = 0.714, ko = 0.8, hans = 0.859, hant = 0.801 }
+-- The widths of the characters from space to "~" (each "0" + n is n / 40 of the size)
 local WIDTHS = {
     ja = [[>@DLLXM>@@DL>C>@LLLLLLLLLL@@LLLLSLLMOKIOO<BKHUOPLPMKIOKVJIK@@@LD@HIGJH=II;;F;SIIIJ?F>IEOEFE@>@D]],
     en = [[;:AFFXI;::>H;@;=FFFFFFFFFF;;HHHFPJKMLHGNM:EKFSMNJNKJGMHUHJH:=:HD9EHEHE<GF99E9RFGHH=D=FDNEDC=9=H]],
@@ -47,7 +45,7 @@ function skin.prepare(language)
         for name, about in pairs(PICTURES) do pictures[name] = load(about[1]) end
         -- Korean and Chinese borrow a font from the screen, which has their letters for sure. The others need not look for one.
         local font = (kind == "ko" or kind == "hans" or kind == "hant") and screen.font() or { object = load(FONT), face = "Default" }
-        screen.dress { font = font, above = ABOVE[kind] }
+        screen.dress { font = font }
     end)
     skin.on = ok
     if not ok then screen.dress(nil) end
@@ -108,21 +106,26 @@ end
 
 local function seen(color, part) return rgb(color.R, color.G, color.B, color.A * part) end
 
--- Everything behind the texts. part: how much of it is there, from 0 to 1. curtain: darken the field. divide: where the list on the left ends, or nil.
-function skin.window(left, top, width, height, part, curtain, divide)
-    if curtain then screen.box("skin curtain", -3000, -1500, 6000, 3000, rgb(0, 0, 0, 0.45 * part), 90) else screen.remove("^skin curtain$") end
-    screen.box("skin back", left, top, width, height, rgb(0, 0, 0, (curtain and 0.55 or 0.7) * part), 91)
-    art("skin window", "window", left - width * 0.04, top - height * 0.06, width * 1.08, height * 1.12, seen(skin.BRASS, 0.9 * part), 92)
-    if divide then screen.box("skin divide", divide, top + 70, 1, height - 100, seen(skin.BRASS, 0.45), 93) else screen.remove("^skin divide$") end
+-- Nothing here comes or goes bit by bit: parts that are replaced in every frame are gone for some frames before the last one shows.
+
+-- Everything behind the texts. curtain: darken the field. divide: where the list on the left ends, or nil.
+-- The picture of the window is lit along its edges, outside and inside. Only the light outside is wanted, so the inside is covered and
+-- gets the middle of the picture instead.
+function skin.window(left, top, width, height, curtain, divide)
+    if curtain then screen.box("skin curtain", -3000, -1500, 6000, 3000, rgb(0, 0, 0, 0.45), 90) else screen.take("skin curtain") end
+    art("skin window", "window", left - width * 0.04, top - height * 0.06, width * 1.08, height * 1.12, seen(skin.BRASS, 0.9), 91)
+    local x, y = math.floor(width * 0.0092 + 0.5), math.floor(height * 0.0138 + 0.5)
+    screen.box("skin back", left + x, top + y, width - 2 * x, height - 2 * y, rgb(0.002, 0.002, 0.002, 0.96), 92)
+    art("skin inside", "inside", left + x, top + y, width - 2 * x, height - 2 * y, seen(skin.BRASS, 0.75), 93)
+    if divide then screen.box("skin divide", divide, top + 72, 1, height - 102, seen(skin.BRASS, 0.45), 94) else screen.take("skin divide") end
 end
 
-function skin.title(left, y, width) long_art("skin title", "title", left, y, width, 30, seen(skin.BRASS, 0.9), 93, 60) end
-function skin.glow(left, y, width) art("skin glow", "glow", left, y - 33, width, 50, skin.BRASS, 93) end
+function skin.title(left, y, width) long_art("skin title", "title", left, y, width, 30, seen(skin.BRASS, 0.9), 94, 60) end
 
--- The plate of a row of the settings. value: where the value column starts. usable: can be selected.
-function skin.row(row, left, y, width, value, usable)
-    art("skin row " .. row, "row", left, y - 7, width, 38, usable and PLATE or PLATE_DIM, 93)
-    screen.box("skin value " .. row, value - 10, y - 2, left + width - value, 27, rgb(0, 0, 0, 0.38), 95)
+-- The plate of a row of the settings, step high. value: where the value column starts. usable: can be selected.
+function skin.row(row, left, y, width, step, value, usable)
+    art("skin row " .. row, "row", left, y - 7, width, step + 7, usable and PLATE or PLATE_DIM, 94)
+    screen.box("skin value " .. row, value - 10, y - 2, left + width - value, step - 4, rgb(0, 0, 0, 0.38), 96)
 end
 function skin.no_row(row)
     for _, name in ipairs { "skin row ", "skin value ", "skin bullet " } do screen.take(name .. row) end
@@ -139,35 +142,31 @@ function skin.no_focus(name)
     for _, side in ipairs { " left", " middle", " right" } do screen.take("skin focus " .. name .. side); screen.take("skin frame " .. name .. side) end
 end
 
-function skin.arrow(key, x, y, right, color, layer) art(key, "arrow", x, y + 3, 14, 20, color, layer or 101, not right) end
+function skin.arrow(key, x, y, right, color, layer) art(key, "arrow", x, y + 2, 14, 20, color, layer or 101, not right) end
 function skin.knob(key, x, y, color) art(key, "knob", x - 13, y - 13, 26, 26, color, 104) end
 
 -- The frame of the list of choices, around it.
 function skin.list(left, y, width, height)
-    screen.box("drop back", left, y, width, height, screen.DARK, 105)
-    art("drop window", "window", left - 16, y - 6, width + 32, height + 12, skin.BRASS, 106)
+    art("drop window", "window", left - 16, y - 6, width + 32, height + 12, skin.BRASS, 105)
+    screen.box("drop back", left + 5, y + 2, width - 10, height - 4, screen.DARK, 106)
 end
 
--- A question in the middle of the screen, as the game asks. part: how much of it is there, from 0 to 1. chosen: 1 or 2.
--- The answers stand in the area that skin.ANSWERS gives.
-skin.ANSWERS = { left = -291, width = 582, y = 87, height = 133, first = 87, step = 66, rows = 2, count = 2, from = 1 }
-function skin.question(title, lines, answers, chosen, part, curtain)
-    local rise = math.floor((1 - part) * 60)
-    if curtain then screen.box("drop curtain", -3000, -1500, 6000, 3000, rgb(0, 0, 0, 0.5 * part), 110) end
-    art("drop question", "question", -488, -170 + rise, 976, 242, seen(skin.YELLOW, 0.95 * part), 112)
-    art("drop ring", "ring", -440, -101 + rise, 104, 104, seen(skin.YELLOW, part), 113)
-    art("drop mark", "mark", -417, -78 + rise, 58, 58, seen(skin.YELLOW, part), 113)
+-- A question in the middle of the screen, as the game asks. chosen: 1 or 2. The answers stand in the area that skin.ANSWERS gives.
+skin.ANSWERS = { left = -300, width = 600, y = 92, height = 120, first = 92, step = 60, rows = 2, count = 2, from = 1 }
+function skin.question(title, lines, answers, chosen, curtain)
+    if curtain then screen.box("drop curtain", -3000, -1500, 6000, 3000, rgb(0, 0, 0, 0.5), 110) end
+    art("drop question", "question", -488, -170, 976, 242, seen(skin.YELLOW, 0.95), 112)
+    art("drop ring", "ring", -440, -101, 104, 104, skin.YELLOW, 113)
+    art("drop mark", "mark", -417, -78, 58, 58, skin.YELLOW, 113)
     local size = #lines > 3 and 14 or 17
     local step = size * 1.6
-    local y = -49 - (#lines * step + 8) / 2 + rise
+    local y = -49 - (#lines * step + 8) / 2
     screen.middle("drop title", 0, y, fit(title, 21, 640), 21, skin.ASK, 114)
     for i = 1, 5 do screen.middle("drop line" .. i, 0, y + 10 + i * step, lines[i] or "", size, skin.WHITE, 114) end
-    for i = 1, 2 do
-        local middle, mine = skin.ANSWERS.first + (i - 0.5) * skin.ANSWERS.step + rise, i == chosen
-        if mine then art("drop answer " .. i, "chosen", -348, middle - 49, 696, 98, seen(skin.YELLOW, part), 113)
-        else art("drop answer " .. i, "choice", -291, middle - 36, 582, 73, rgb(1, 1, 1, 0.8 * part), 112) end
-        local big = mine and 19 or 17
-        screen.middle("drop" .. i, 0, middle, fit(answers[i], big, 500), big, mine and skin.ASK or skin.WHITE, 114)
+    for i = 1, 2 do                 -- both look the same but for their color
+        local middle, mine = skin.ANSWERS.first + (i - 0.5) * skin.ANSWERS.step, i == chosen
+        art("drop answer " .. i, "choice", -320, middle - 41, 640, 82, mine and skin.YELLOW or rgb(1, 1, 1, 0.7), 113)
+        screen.middle("drop" .. i, 0, middle, fit(answers[i], 18, 500), 18, mine and skin.ASK or skin.WHITE, 114)
     end
 end
 

@@ -1449,7 +1449,7 @@ ok("Look: and back", pictures(k) > 20 and row(k.text, "Game Look (Test)") == (Tr
 k.press("F8")
 k.wait()
 ok("Look: after closing nothing stays", sum(1 for _ in k.g.LIVE) == 0 and k.free and not re.search(r'"\]:\d+:|attempt', k.log))
-for missing in ("options1", "common_window_01", "entry_01", "RodinCattleya"):
+for missing in ("options1", "common_window_01", "RodinCattleya"):
     k = skinned(f'ART = "{missing}"')
     ok(f"Look: without {missing} it is the plain one", pictures(k) == 0 and "> Sample Mod\n" in k.text.replace("   Sample Mod", "> Sample Mod") and "plain boxes" in said(k) and "Game Look" not in k.text)
 k = skinned("ART = true BAD_PART = true")
