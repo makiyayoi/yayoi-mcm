@@ -52,10 +52,10 @@ def screen(game):                       # one line per text, with its color in f
     return [ageless(text) for _, _, text in sorted(lines)]
 
 
-def play(menu, folder, scene, saves):
+def play(menu, folder, scene, saves, art=False):
     """Gives [what the player does, promised results, looks] for each step, and the save at the end."""
     game = Game()
-    game.lua.execute("SEND = nil")
+    game.lua.execute("SEND = nil ART = " + ("true" if art else "nil"))
     game.g.LG, game.g.PADUI = scene.get("language", "ja"), scene.get("pad", False)
     if not game.start(menu):
         raise RuntimeError("the menu does not start")
@@ -133,13 +133,13 @@ def play(menu, folder, scene, saves):
     return out, plain(game.g.save_state())
 
 
-def run(menu, folder, saves=None):
+def run(menu, folder, saves=None, art=False):
     """All scenes. saves has the ones of the release itself; when recording, those of the scenes before."""
     scenes = json.loads((folder / "scenes.json").read_text(encoding="utf-8"))
     out, known = {}, {} if saves is None else saves
     for name, scene in scenes.items():
         try:
-            steps, save = play(menu, folder, scene, known)
+            steps, save = play(menu, folder, scene, known, art)
         except Exception as error:      # the menu itself failed
             steps, save = [["error", [str(error)], []]], {}
         out[name] = {"steps": steps, "save": save}
@@ -190,6 +190,14 @@ def check(menu):
                     print(f"     {kind} of {folder.name} changed in \"{name}\" (- is {folder.name}, + is now)")
                     print("\n".join("       " + line for line in lines))
             yield f"Released {folder.name}: {title} ({len(expected)} scenes)", not any(wrong.values())
+        # The same with the pictures of the game there. Its texts are not compared, as no release has that look yet.
+        now = run(menu, folder, {name: scene["save"] for name, scene in expected.items()}, art=True)
+        wrong = {name: compare(scene, now[name], False) + ([] if scene["save"] == now[name]["save"] else ["saved in another form"]) for name, scene in expected.items()}
+        for name, lines in wrong.items():
+            if lines:
+                print(f"     PROMISE of {folder.name} changed in \"{name}\" with the look of the game")
+                print("\n".join("       " + line for line in lines))
+        yield f"Released {folder.name}: the same values, events and saves with the look of the game ({len(expected)} scenes)", not any(wrong.values())
 
 
 def main():

@@ -4,6 +4,7 @@ local game = require "game"         -- stops the controls of the game and gives 
 local covers = require "covers"     -- hides the game's UI that overlaps and shows it again
 local keymap = require "keys"       -- the keys that can be assigned
 local screen = require "screen"     -- draws texts and boxes on the screen
+local skin = require "skin"         -- the look of the game's own windows
 local notices = require "notices"   -- the notices at the upper right of the field
 local wheel = require "wheel"       -- the radial menu
 
@@ -467,11 +468,13 @@ local function try(what, ...)
     return ok
 end
 
+local relook = false                -- the look was switched
 local function set_value(id, item, value)
     if value == value_of(id, item) then return end
     if item.own then
         item.value = value
         if item == WHEEL then show_places(value) end
+        if item.name == "game_look" and id == ME then relook = true end
         queue[#queue + 1] = { "changed", id, item.name, value }
         return
     end
@@ -527,21 +530,24 @@ end
 
 local function number_text(rule, value) return ("%." .. rule.digits .. "f"):format(value) .. say(rule.unit) end
 
+-- A value between two marks. In the game's own look it stands alone, or between two arrows that are drawn.
+local function between(left, text, right) return skin.on and text or left .. text .. right end
+
 local function shown_value(id, item)
     if flash and flash.item == item then return flash.text end
     if item.type == "back" or item.type == "reset" or item.type == "header" then return "" end
     if item.plain then return item.value and say(item.value) or item.type == "button" and T.run or T.open end
     if capture == item then return T.asking end
     local now = seen_value(id, item)
-    if item.type == "key" then return "[ " .. (now == "" and T.no_key or keymap.show(now)) .. " ]" .. (users(now, item) and T.shared or "") end
+    if item.type == "key" then return between("[ ", now == "" and T.no_key or keymap.show(now), " ]") .. (users(now, item) and T.shared or "") end
     if item.type == "toggle" then return now and T.on or T.off end
     if item.type == "list" and id == ME then        -- a place of the radial menu: with the name of the mod, as several have an "Enabled"
         local row = item.rows[item.places[now]]
         return (row.group and row.group .. " - " or "") .. say(row.title)
     end
     if item.type == "list" then return say(now ~= "" and item.rows[item.places[now]].title or item.none or T.nobody) end
-    if item.type == "choice" then return "[ " .. say(item.choices[possible(item, now)].title) .. " ]" end
-    return item.bar and number_text(item, now) or "<  " .. number_text(item, now) .. "  >"
+    if item.type == "choice" then return between("[ ", say(item.choices[possible(item, now)].title), " ]") end
+    return item.bar and number_text(item, now) or between("<  ", number_text(item, now), "  >")
 end
 
 ---------------------------------------------------------------- what is in the radial menu
@@ -606,7 +612,10 @@ local DROP = { width = 424, step = 27, rows = 7, edge = 6 }
 -- Where the arrows and the bar start, and how long the bar is, depends on the shape (arrange).
 local SLIDER = { arrow = 18, knob = 8, tall = 18, middle = 13 }
 local MARGIN, TEXT_SIZE = 24, 13
-local WHITE, GOLD, GRAY, DIM = screen.WHITE, screen.GOLD, screen.GRAY, screen.DIM
+local WHITE, GOLD, GRAY, DIM, KEY, LINE             -- the colors, and the size of the texts in the rows (arrange)
+local SIZE = TEXT_SIZE
+local INDENT, ARROWS = 29, 24       -- in the game's own look: where a text starts after its round mark, and after the arrow of a value
+local COMES = 0.17                  -- how many seconds the window and a question take to appear there
 
 local open = false
 local round                         -- the open radial menu { wheel = the number of the wheel, not counting empty ones, rest = seconds until something can be chosen after changing it, at = the chosen place or nil, mouse = { x, y }, after = function for when the buttons are let go }, or nil
@@ -632,6 +641,9 @@ local function arrange()
     if narrow then shape.left = 20 - screen.half_width() end
     for key, value in pairs(shape) do PANEL[key] = value end
     DROP.left = PANEL.left + PANEL.width - MARGIN - DROP.width
+    local from = skin.on and skin or screen
+    WHITE, GOLD, DIM, GRAY, KEY, LINE = from.WHITE, from.GOLD, from.DIM, screen.GRAY, skin.on and skin.BRASS or screen.KEY, skin.on and skin.DIM or screen.LINE
+    SIZE = skin.on and not narrow and 14 or TEXT_SIZE
     SLIDER.left, SLIDER.width = PANEL.left + PANEL.value + PANEL.bar, PANEL.bar_width
 end
 
@@ -648,6 +660,11 @@ local function slider_part(x)
     if x >= from and x <= to then return "bar" end
     if x >= from - SLIDER.arrow and x < from then return -1 end
     if x > to and x <= to + SLIDER.arrow then return 1 end
+end
+
+-- Whether a value stands between two arrows that are drawn.
+local function has_arrows(item)
+    return skin.on and not (flash and flash.item == item) and (item.type == "choice" or item.type == "number" and not item.bar)
 end
 
 local function part_of(rule, value) return (value - rule.min) / (rule.max - rule.min) end
@@ -702,6 +719,7 @@ end
 
 -- Where the list of choices goes. Below the item, or above it if it does not fit into the rows of the settings.
 local function drop_place()
+    if drop.ask and skin.on then return skin.ANSWERS end
     local count = #drop.choices
     local rows = count <= DROP.rows and count or DROP.rows - 1
     local height = (rows + (count > rows and 1 or 0)) * DROP.step + 2 * DROP.edge
@@ -712,18 +730,35 @@ local function drop_place()
              rows = rows, count = count, from = top(drop.at, count, rows) }
 end
 
+-- The texts of a row: with "> " if it is selected, or in the game's own look further to the right, beside the round mark.
+local function marked(mine, text) return skin.on and text or (mine and "> " or "   ") .. text end
+local function indent() return skin.on and INDENT or 0 end
+
+local fade, asked = 1, 1            -- how much of the window and of the question is there yet, from 0 to 1
+
 local function draw_drop()
+    if skin.on and drop.ask then
+        local lines = screen.wrap(say(drop.ask), 50)
+        if #lines > 3 then lines = screen.wrap(say(drop.ask), 62) end
+        skin.question(say(drop.item.title), lines, { say(drop.choices[1].title), say(drop.choices[2].title) }, drop.at, asked, not narrow)
+        return
+    end
     local area, now = drop_place(), drop.item.type == "choice" and possible(drop.item, value_of(chosen, drop.item))
-    screen.box("drop edge", area.left - 1, area.y - 1, area.width + 2, area.height + 2, screen.LINE, 94)
-    screen.box("drop back", area.left, area.y, area.width, area.height, screen.DARK, 95)
+    if skin.on then skin.list(area.left, area.y, area.width, area.height)
+    else
+        screen.box("drop edge", area.left - 1, area.y - 1, area.width + 2, area.height + 2, screen.LINE, 94)
+        screen.box("drop back", area.left, area.y, area.width, area.height, screen.DARK, 95)
+    end
+    local layer = skin.on and 110 or 96
     for row = 1, area.rows do
         local index = area.from + row - 1
         local y, mine = area.first + (row - 1) * area.step, index == drop.at
-        screen.write("drop" .. row, area.left + 12, y, (mine and "> " or "   ") .. say(drop.choices[index].title), TEXT_SIZE, mine and GOLD or WHITE, 34, 96)
-        screen.write("drop now" .. row, area.left + 335, y, index == now and T.now or "", TEXT_SIZE, screen.KEY, 10, 96)
+        if mine and skin.on then skin.focus("drop", area.left + 4, y - 5, area.width - 8, 34, 107) end
+        screen.write("drop" .. row, area.left + 12 + indent() // 2, y, marked(mine, say(drop.choices[index].title)), TEXT_SIZE, mine and GOLD or WHITE, 34, layer)
+        screen.write("drop now" .. row, area.left + 335, y, index == now and T.now or "", TEXT_SIZE, KEY, 10, layer)
     end
     if area.count > area.rows then
-        screen.write("drop count", area.left + 12, area.first + area.rows * area.step, "   " .. drop.at .. " / " .. area.count, TEXT_SIZE, GRAY, 34, 96)
+        screen.write("drop count", area.left + 12 + indent() // 2, area.first + area.rows * area.step, marked(false, drop.at .. " / " .. area.count), TEXT_SIZE, GRAY, 34, layer)
     end
 end
 
@@ -731,9 +766,10 @@ end
 local CHECK = { size = 16, down = 5, text = 26 }        -- down lines it up with the text of the row, text is where On / Off starts
 local function draw_check(row, x, y, on, color)
     y = y + CHECK.down
-    screen.box("check edge " .. row, x, y, CHECK.size, CHECK.size, color, 91)
-    screen.box("check back " .. row, x + 2, y + 2, CHECK.size - 4, CHECK.size - 4, screen.DARK, 92)
-    if on then screen.box("check mark " .. row, x + 4, y + 4, CHECK.size - 8, CHECK.size - 8, color, 93)
+    local up = skin.on and 10 or 0
+    screen.box("check edge " .. row, x, y, CHECK.size, CHECK.size, color, 91 + up)
+    screen.box("check back " .. row, x + 2, y + 2, CHECK.size - 4, CHECK.size - 4, screen.DARK, 92 + up)
+    if on then screen.box("check mark " .. row, x + 4, y + 4, CHECK.size - 8, CHECK.size - 8, color, 93 + up)
     else screen.remove("^check mark " .. row .. "$") end
 end
 
@@ -741,6 +777,17 @@ end
 local function draw_slider(row, y, rule, value, usual, color)
     local left, width, middle = SLIDER.left, SLIDER.width, y + SLIDER.middle
     local at_x = left + math.floor(part_of(rule, value) * width + 0.5)
+    if skin.on then
+        local arrow, bar = color == GOLD and skin.YELLOW or color == DIM and DIM or skin.ARROW, color == GOLD and skin.GREEN or color
+        skin.arrow("slide less " .. row, left - 24, y, false, arrow)
+        skin.arrow("slide more " .. row, left + width + 10, y, true, arrow)
+        screen.box("slide bar " .. row, left, middle - 2, width, 4, skin.TRACK, 101)
+        if at_x > left then screen.box("slide fill " .. row, left, middle - 2, at_x - left, 4, bar, 102) else screen.take("slide fill " .. row) end
+        if usual then screen.box("slide usual " .. row, left + math.floor(part_of(rule, usual) * width + 0.5) - 1, middle - 6, 2, 12, color == DIM and DIM or GRAY, 103)
+        else screen.take("slide usual " .. row) end
+        skin.knob("slide knob " .. row, at_x, middle, bar)
+        return
+    end
     screen.write("slide less " .. row, left - SLIDER.arrow, y, "<", TEXT_SIZE, color, 1)
     screen.write("slide more " .. row, left + width + SLIDER.arrow - 9, y, ">", TEXT_SIZE, color, 1)
     screen.box("slide bar " .. row, left, middle - 2, width, 4, color == DIM and screen.DARK or screen.LINE, 91)
@@ -756,7 +803,7 @@ local function draw_keys(lines, first, count)
     for i = 1, count do
         local y, text = first + (i - 1) * HELP.step, lines[i] or { "", "" }
         local key = text[1]:gsub("{(%w+)}", names)
-        screen.write("key" .. i, PANEL.left + MARGIN, y, key, 12, screen.KEY, 40)
+        screen.write("key" .. i, PANEL.left + MARGIN, y, key, 12, KEY, 40)
         screen.write("action" .. i, PANEL.left + MARGIN + HELP.action, y, text[2], 12, WHITE, 40)
     end
 end
@@ -776,13 +823,20 @@ end
 
 local function draw_list()
     local item, now = list.item, value_of(chosen, list.item)
-    for _, name in ipairs { "^item%d", "^value%d", "^head ", "^check ", "^help%d", "^slide %a+ %d" } do screen.remove(name) end
+    for _, name in ipairs { "^item%d", "^value%d", "^head ", "^check ", "^help%d", "^slide %a+ %d", "^skin %a+ %d" } do screen.remove(name) end
     local first = top(list.at, #item.rows, ROWS.rows)
+    if skin.on then
+        skin.no_focus("item")
+        local y = ROWS.first + (list.at - first) * ROWS.step
+        skin.focus("long", PANEL.left + 10, y - 6, PANEL.width - 20, 36, 94)
+        skin.bullet("long", PANEL.left + MARGIN - 8, y - 1, skin.YELLOW)
+        skin.glow(PANEL.left + MARGIN - 30, ROWS.line, PANEL.width - 2 * MARGIN + 60)
+    end
     for line = 1, ROWS.rows do
         local index = first + line - 1
         local row, mine = item.rows[index], index == list.at
-        local text = row and (mine and "> " or "   ") .. (row.group and say(row.group) .. "  " or "") .. say(row.title) .. (row.value == now and "  (" .. T.now .. ")" or "") or ""
-        screen.write("row" .. line, PANEL.left + MARGIN, ROWS.first + (line - 1) * ROWS.step, text, TEXT_SIZE,
+        local text = row and marked(mine, (row.group and say(row.group) .. "  " or "") .. say(row.title) .. (row.value == now and "  (" .. T.now .. ")" or "")) or ""
+        screen.write("row" .. line, PANEL.left + MARGIN + indent(), ROWS.first + (line - 1) * ROWS.step, text, TEXT_SIZE,
             mine and GOLD or row and row.value == now and screen.GREEN or WHITE, narrow and 70 or 104)
     end
     local help = screen.wrap(say(item.help), PANEL.help)
@@ -791,7 +845,7 @@ local function draw_list()
     screen.write("amount", PANEL.left + MARGIN, ROWS.amount, above or "", TEXT_SIZE, item.amount and GOLD or WHITE, 70)
     if amount_slides() then draw_slider("amount", ROWS.amount, item.amount, item.rows[list.at].amount, nil, GOLD) else screen.remove("^slide ") end
     screen.write("note", PANEL.left + MARGIN, ROWS.note, below, TEXT_SIZE, WHITE, 70)
-    screen.box("line", PANEL.left + MARGIN, ROWS.line, PANEL.width - 2 * MARGIN, 1, screen.LINE)
+    if not skin.on then screen.box("line", PANEL.left + MARGIN, ROWS.line, PANEL.width - 2 * MARGIN, 1, screen.LINE) end
     local lines = {}
     for _, line in ipairs(T[pad and "pad_list" or "list"]) do
         if line[3] == "group" then if item.grouped then lines[#lines + 1] = { line[1], line[2] .. say(item.group_title or T.group) } end
@@ -802,28 +856,44 @@ local function draw_list()
     draw_keys(lines, ROWS.keys, 6)
 end
 
-local function draw()
+local function paint()
     settle()
     arrange()
     local mod, items, first = mods[chosen], shown(), nil
     if narrow then
         for _, name in ipairs { "^list$", "^title$", "^mod%d+$" } do screen.remove(name) end
     else
-        screen.box("list", LIST.left, TOP, LIST.width, HEIGHT)
-        screen.write("title", LIST.left + MARGIN, TOP + 20, T.title, 14, WHITE, 36)
+        if not skin.on then screen.box("list", LIST.left, TOP, LIST.width, HEIGHT) end
+        screen.write("title", LIST.left + MARGIN, TOP + 20, T.title, 14, skin.on and KEY or WHITE, 36)
         first = top(place(chosen), #order, LIST.rows)
     end
-    screen.box("panel", PANEL.left, TOP, PANEL.width, HEIGHT)
+    if skin.on then
+        local left = narrow and PANEL.left or LIST.left
+        skin.window(left, TOP, PANEL.left + PANEL.width - left, HEIGHT, fade, not narrow, not narrow and PANEL.left - 4 or nil)
+        skin.title(PANEL.left + MARGIN - 14, TOP + 36, PANEL.width - 2 * MARGIN + 28)
+        if narrow then skin.no_focus("mod"); screen.take("skin bullet mod") end
+    else screen.box("panel", PANEL.left, TOP, PANEL.width, HEIGHT) end
     for row = 1, narrow and 0 or LIST.rows do
         local id = order[first + row - 1]
         local mine = id == chosen
-        screen.write("mod" .. row, LIST.left + MARGIN, LIST.first + (row - 1) * LIST.step,
-            id and (mine and "> " or "   ") .. say(mods[id].title) or "", TEXT_SIZE,
+        if mine and skin.on then
+            local y = LIST.first + (row - 1) * LIST.step
+            skin.focus("mod", LIST.left + 10, y - 6, LIST.width - 16, 36, 94, pane ~= "mods")
+            skin.bullet("mod", LIST.left + MARGIN - 8, y - 1, skin.YELLOW)
+        end
+        screen.write("mod" .. row, LIST.left + MARGIN + indent(), LIST.first + (row - 1) * LIST.step,
+            id and marked(mine, say(mods[id].title)) or "", TEXT_SIZE,
             id and mods[id].broken and screen.RED or mine and (pane == "mods" and GOLD or WHITE) or GRAY, 38)
     end
-    screen.write("name", PANEL.left + MARGIN, TOP + 20, (say(mod.title) .. (list and " - " .. say(list.item.title) .. "  " .. list.at .. " / " .. #list.item.rows or page and " - " .. say(page.title) or (mod.version and "  v" .. mod.version or "") .. (mod.author and "  by " .. mod.author or ""))):gsub("%s*[\r\n]+%s*", " "), 14, WHITE, PANEL.name)
+    screen.write("name", PANEL.left + MARGIN, TOP + 20, (say(mod.title) .. (list and " - " .. say(list.item.title) .. "  " .. list.at .. " / " .. #list.item.rows or page and " - " .. say(page.title) or (mod.version and "  v" .. mod.version or "") .. (mod.author and "  by " .. mod.author or ""))):gsub("%s*[\r\n]+%s*", " "), 14, skin.on and GOLD or WHITE, PANEL.name)
     if list then draw_list(); return end
     for _, name in ipairs { "^row%d", "^slide %a+ amount$", "^amount$", "^note$", "^key6$", "^action6$" } do screen.remove(name) end
+    if skin.on then
+        skin.no_focus("long")
+        screen.take("skin bullet long")
+        if pane == "items" then skin.focus("item", PANEL.left + 10, PANEL.first + (at - top(at, #items, PANEL.rows)) * PANEL.step - 7, PANEL.width - 20, 38, 94) else skin.no_focus("item") end
+        skin.glow(PANEL.left + MARGIN - 30, HELP.line, PANEL.width - 2 * MARGIN + 60)
+    end
     first = top(at, #items, PANEL.rows)
     for row = 1, PANEL.rows do
         local item = items[first + row - 1]
@@ -831,22 +901,35 @@ local function draw()
         local y, color = PANEL.first + (row - 1) * PANEL.step, mine and GOLD or item and not usable(chosen, item) and DIM or WHITE
         local empty = row == 1 and #items == 0 and (mod.old and T.old:format(mod.old, VERSION) or mod.broken and T.broken or T.nothing) or ""
         local head = item and item.type == "header"
-        if head and color == WHITE then color = screen.KEY end
-        if head then screen.box("head " .. row, PANEL.left + MARGIN, y + 25, PANEL.width - 2 * MARGIN, 1, screen.LINE) else screen.remove("^head " .. row .. "$") end
-        screen.write("item" .. row, PANEL.left + MARGIN, y, head and say(item.title) or item and (mine and "> " or "   ") .. say(item.title) or empty, TEXT_SIZE, color, PANEL.title)
+        if head and color == WHITE then color = KEY end
+        if head then screen.box("head " .. row, PANEL.left + MARGIN, y + 25, PANEL.width - 2 * MARGIN, 1, LINE) else screen.remove("^head " .. row .. "$") end
+        screen.write("item" .. row, PANEL.left + MARGIN + (item and not head and indent() or 0), y, head and say(item.title) or item and marked(mine, say(item.title)) or empty, SIZE, color, PANEL.title)
         local x, toggle = PANEL.left + PANEL.value, item and item.type == "toggle"
         if item and item.type == "number" then item.bar = slides(item) end
+        local arrows = item and has_arrows(item)
+        local text = item and shown_value(chosen, item) or ""
+        if skin.on then
+            if item and not head then
+                skin.row(row, PANEL.left + 10, y, PANEL.width - 20, x, color ~= DIM)
+                skin.bullet(row, PANEL.left + MARGIN - 8, y, mine and skin.YELLOW or color == DIM and DIM or nil)
+            else skin.no_row(row) end
+            if arrows then
+                local arrow = mine and skin.YELLOW or color == DIM and DIM or skin.ARROW
+                skin.arrow("skin less " .. row, x, y, false, arrow)
+                skin.arrow("skin more " .. row, x + ARROWS + 10 + math.floor(skin.width(text, SIZE)), y, true, arrow)
+            else screen.take("skin less " .. row); screen.take("skin more " .. row) end
+        end
         if item and item.bar then draw_slider(row, y, item, value_of(chosen, item), not item.no_default and item.default or nil, color)
         else screen.remove("^slide %a+ " .. row .. "$") end
         if toggle then draw_check(row, x, y, seen_value(chosen, item), color) else screen.remove("^check %a+ " .. row .. "$") end
-        screen.write("value" .. row, x + (toggle and CHECK.text or 0), y, item and shown_value(chosen, item) or "", TEXT_SIZE, color, PANEL.text)
+        screen.write("value" .. row, x + (toggle and CHECK.text or arrows and ARROWS or 0), y, text, SIZE, color, PANEL.text)
     end
     local item = pane == "items" and items[at]
-    local help = screen.wrap(drop and drop.ask and say(drop.ask) or item and say(item.help) or mod.old and T.update or mod.broken and T.why .. mod.broken or "", PANEL.help)
+    local help = screen.wrap(drop and drop.ask and (skin.on and "" or say(drop.ask)) or item and say(item.help) or mod.old and T.update or mod.broken and T.why .. mod.broken or "", PANEL.help)
     local also = item and item.type == "key" and not drop and users(value_of(chosen, item), item)
     if also then help[2] = T.also:format(also) end
     for i = 1, 2 do screen.write("help" .. i, PANEL.left + MARGIN, HELP.first + (i - 1) * HELP.step, help[i] or "", 12, not item and mod.broken and screen.RED or WHITE, PANEL.help + 4) end
-    screen.box("line", PANEL.left + MARGIN, HELP.line, PANEL.width - 2 * MARGIN, 1, screen.LINE)
+    if not skin.on then screen.box("line", PANEL.left + MARGIN, HELP.line, PANEL.width - 2 * MARGIN, 1, screen.LINE) end
     local lines = {}
     for _, line in ipairs(T[(pad and "pad_" or "") .. (capture and (capture.needed and "needed" or "capture") or drop and "drop" or pane)]) do
         local fits = line[3] == nil or line[3] == "reset" and can_reset(item)
@@ -855,7 +938,48 @@ local function draw()
         if fits then lines[#lines + 1] = line[3] == "change" and item.bar and not pad and { line[1] .. T.drag, line[2] } or line end
     end
     draw_keys(lines, HELP.keys, 5)
-    if drop then draw_drop() else screen.remove("^drop") end
+    if drop then draw_drop() else screen.remove("^drop"); skin.no_focus("drop") end
+end
+
+-- Draws the screen. If the game's own look fails, it is not used again until the game starts anew.
+local broken = false
+local function draw()
+    if not skin.on then paint(); return end
+    local ok, why = pcall(paint)
+    if ok and not screen.failed then return end
+    infinifusion.log("the game's own look does not work, plain boxes instead: " .. tostring(screen.failed or why))
+    broken = true
+    skin.off()
+    try("clear", screen.clear)
+    paint()
+end
+
+-- Only in this test build: a switch at the end of MCM Settings between the game's own look and the plain one. It is not saved.
+local LOOK = { name = "game_look", type = "toggle", title = "Game Look (Test)", own = true, value = true, default = true, no_default = true, quiet = true, home = mods[ME],
+               help = { ja = "この画面を、ゲーム本体に似た見た目にする\n試作の間だけの項目で、セーブデータには残らない", en = "Makes this screen look like the game's own windows\nOnly in this test version, and not saved",
+                        ko = "이 화면을 게임 본편과 비슷한 모습으로 바꿉니다\n시험판에만 있는 항목이며 세이브 데이터에 남지 않습니다",
+                        ["zh-Hans"] = "让此画面的外观接近游戏本体\n仅测试版提供，不会写入存档", ["zh-Hant"] = "讓此畫面的外觀接近遊戲本體\n僅測試版提供，不會寫入存檔" } }
+local offered = false
+
+-- Chooses the look for the screen that opens now.
+local function dress()
+    if broken or not LOOK.value then skin.off(); return end
+    local ok, why = skin.prepare(language)
+    if not ok then infinifusion.log("plain boxes, as the game's own look is not there: " .. tostring(why)); return end
+    if not offered then             -- not before it is known to work
+        offered = true
+        table.insert(mods[ME].items, #mods[ME].items, LOOK)
+        table.insert(mods[ME].all, LOOK)
+    end
+end
+
+-- How long opening takes, for the log: the longest frame of the first half second, and the time of each step if there is a clock.
+local clock = type(os) == "table" and os.clock or nil
+local watch                         -- { text =, left = seconds, most = the longest frame }, or nil
+local function watch_time(seconds)
+    if not watch then return end
+    watch.left, watch.most = watch.left - seconds, math.max(watch.most, seconds)
+    if watch.left <= 0 then infinifusion.log(("%s, longest frame %.0f ms"):format(watch.text, watch.most * 1000)); watch = nil end
 end
 
 local function translate()
@@ -1034,7 +1158,7 @@ local function grab(x, name, row)
     if not rule then drag = nil; return false end
     if drag.step then set(stepped(rule, now, drag.step)); return true end
     local off = x - SLIDER.left - part_of(rule, now) * SLIDER.width
-    if math.abs(off) <= SLIDER.knob then drag.grip = off else set(number_on(rule, (x - SLIDER.left) / SLIDER.width)) end
+    if math.abs(off) <= (skin.on and 13 or SLIDER.knob) then drag.grip = off else set(number_on(rule, (x - SLIDER.left) / SLIDER.width)) end
     return true
 end
 
@@ -1086,7 +1210,9 @@ end
 -- Opens this screen. With an item it starts there, and a list, a page or a question is opened too. The controls may be stopped already.
 -- to: { id =, name = } only selects that.
 local function open_menu(player, id, item, to)
+    local begun = clock and clock()
     translate()
+    dress()
     offer_places()
     open, held, leaving, game_pad, dirty, wanted_at = true, {}, nil, nil, false, nil
     chosen, pane, at, page = order[1], "mods", 1, nil      -- always starts at the top of the list on the left
@@ -1097,7 +1223,13 @@ local function open_menu(player, id, item, to)
         at = place_in(shown(), item) or 1
         if usable(id, item) then use(item) end
     elseif to then go_to(to.id, to.name) end
+    fade = skin.on and 0 or 1
+    skin.sound("Decide")
+    local before = clock and clock()
     draw()
+    local after = clock and clock()
+    watch = { left = 0.5, most = 0, text = ("opened with the %s look, %d parts"):format(skin.on and "game's own" or "plain", screen.count())
+        .. (clock and (", getting ready %.1f ms, drawing %.1f ms"):format((before - begun) * 1000, (after - before) * 1000) or "") }
 end
 
 -- For a mod that had a screen of its own open: brings this one back, at the mod and the item. It opens as soon as the player is free, and
@@ -1234,7 +1366,7 @@ end
 
 local function pick()
     local now = drop
-    drop = nil
+    drop, now.picked = nil, true
     now.pick(now.at)
 end
 
@@ -1278,9 +1410,10 @@ local function click(player)
     if not item or not selectable(chosen, item) then return false end
     pane, at = "items", index
     local value = x - PANEL.left - PANEL.value
+    local wide = has_arrows(item) and 2 * ARROWS + skin.width(shown_value(chosen, item), SIZE) or screen.width(shown_value(chosen, item), TEXT_SIZE)
     if value >= 0 and item.type == "number" and slides(item) then grab(x, item.name)      -- on the number itself, only selects
     elseif value >= 0 and item.type == "number" then     -- less on the left part of the value, more on the right part
-        change(chosen, item, value < screen.width(shown_value(chosen, item), TEXT_SIZE) / 2 and -1 or 1)
+        change(chosen, item, value < wide / 2 and -1 or 1)
     else use(item) end
     return true
 end
@@ -1299,7 +1432,11 @@ local function back()
     if drop then drop = nil elseif list then list = nil elseif page then leave_page() elseif pane == "items" then pane = "mods" else close() end
 end
 
+local CHANGES = { toggle = "Cursor", choice = "Cursor", number = "Cursor" }     -- the sound of Left / Right, for the types that they change
+local hush = 0                      -- seconds until the next sound of moving
+
 infinifusion.tick.on(function(frame)
+    watch_time(frame.seconds)
     game.check(frame.seconds)
     if not open then covers.check(frame.seconds) end
     tell_view()
@@ -1402,7 +1539,7 @@ infinifusion.tick.on(function(frame)
     end
     -- if the same key changes the numbers of a long list, the numbers come first
     local taken = capture and capture.needed or list and list.item.amount and (KEYS.menu[1] == "F9" or KEYS.menu[1] == "F10")
-    if pressed("menu") and not taken then close(); return end
+    if pressed("menu") and not taken then skin.sound("Cancel"); close(); return end
 
     local was = pad
     local ok, uses = pcall(smtvv.pad.CheckGamePadUI)
@@ -1411,19 +1548,32 @@ infinifusion.tick.on(function(frame)
         game_pad = uses
     end
 
+    if relook then                  -- everything again in the other look
+        relook, fade, asked, dirty = false, 1, 1, true
+        screen.clear()
+        dress()
+    end
+    if not (drop and drop.ask) then asked = 0 end
+    if skin.on and (fade < 1 or drop and drop.ask and asked < 1) then
+        fade = math.min(1, fade + frame.seconds / COMES)
+        if drop and drop.ask then asked = math.min(1, asked + frame.seconds / COMES) end
+        dirty = true
+    end
+
     if flash then
         flash.left = flash.left - frame.seconds
         if flash.left <= 0 then flash, dirty = nil, true end
     end
     settle()
     if capture then
-        if any("pad_back", "WasInputKeyJustReleased") or pressed("back") or pressed("click") then capture, dirty = nil, true
+        if any("pad_back", "WasInputKeyJustReleased") or pressed("back") or pressed("click") then skin.sound("Cancel"); capture, dirty = nil, true
         elseif any("escape", "WasInputKeyJustReleased") or not capture.needed and pressed("none") then
+            skin.sound(capture.needed and "Cancel" or "Decide")
             if capture.needed then capture = nil else assign("") end
             dirty = true
         else
             local key = keymap.pressed(player)
-            if key and possible(capture, key) then assign(key); dirty, pad = true, false end
+            if key and possible(capture, key) then skin.sound("Decide"); assign(key); dirty, pad = true, false end
         end
         if dirty or pad ~= was then dirty = false; draw() end
         return
@@ -1441,15 +1591,18 @@ infinifusion.tick.on(function(frame)
     end
     -- Esc also opens the game's menu, so like B on the gamepad it works when let go
     if any("escape", "WasInputKeyJustReleased") then
+        skin.sound("Cancel")
         if drop then drop = nil elseif list then list = nil elseif page then leave_page() else close(); return end
         dirty = true
     end
-    local items, moved = shown(), true
+    local items, moved, noise = shown(), true, "Cursor"
     local step = repeating("down") and 1 or repeating("up") and -1
     -- closing when pressed would let the same press reach the game, so on the gamepad it works when let go
-    if any("pad_back", "WasInputKeyJustReleased") or pressed("back") then back()
+    if any("pad_back", "WasInputKeyJustReleased") or pressed("back") then noise = "Cancel"; back()
     elseif pressed("click") then
-        moved = click(player)
+        local asking = drop
+        moved, noise = click(player), "Decide"
+        if drag then noise = "Cursor" elseif asking and not drop and not asking.picked then noise = "Cancel" end
         if drag then held.click, lasting.click = 0.4, 0 end      -- an arrow repeats while held
     elseif step then
         if drop then drop.at = (drop.at - 1 + step) % #drop.choices + 1
@@ -1458,9 +1611,9 @@ infinifusion.tick.on(function(frame)
             repeat at = (at - 1 + step) % #items + 1 until selectable(chosen, items[at])     -- this ends, because without a selectable item the list on the left is in use
         else chosen, at = order[(place(chosen) - 1 + step) % #order + 1], 1 end
     elseif drop then
-        if pressed("use") then pick() else moved = false end
+        if pressed("use") then noise = drop.ask and drop.at == 1 and "Cancel" or "Decide"; pick() else moved = false end
     elseif list then
-        if pressed("use") then pick_row()
+        if pressed("use") then noise = "Decide"; pick_row()
         elseif pressed("reset") then reset(chosen, list.item)
         elseif list.item.grouped and repeating("right") then jump(1)
         elseif list.item.grouped and repeating("left") then jump(-1)
@@ -1468,11 +1621,16 @@ infinifusion.tick.on(function(frame)
         elseif list.item.amount and repeating("smaller") then adjust(-pace(list.item.amount, "smaller"))
         else moved = false end
     elseif pane == "mods" then
-        if pressed("use") or pressed("right") then pane = "items" else moved = false end
-    elseif pressed("use") then use(items[at])
+        if pressed("use") or pressed("right") then pane, noise = "items", "Decide" else moved = false end
+    elseif pressed("use") then noise = items[at].type == "back" and "Cancel" or "Decide"; use(items[at])
     elseif pressed("reset") then reset(chosen, items[at])
-    elseif repeating("right") then change(chosen, items[at], items[at].type == "number" and pace(items[at], "right") or 1)
-    elseif repeating("left") then change(chosen, items[at], items[at].type == "number" and -pace(items[at], "left") or -1)
+    elseif repeating("right") then noise = CHANGES[items[at].type]; change(chosen, items[at], items[at].type == "number" and pace(items[at], "right") or 1)
+    elseif repeating("left") then noise = CHANGES[items[at].type]; change(chosen, items[at], items[at].type == "number" and -pace(items[at], "left") or -1)
     else moved = false end
+    hush = hush - frame.seconds
+    if moved and noise and (noise ~= "Cursor" or hush <= 0) then
+        skin.sound(noise)
+        hush = 0.07                 -- not at every step while a key is held in a long list
+    end
     if open and (moved or dirty or pad ~= was) then dirty = false; draw() end
 end)

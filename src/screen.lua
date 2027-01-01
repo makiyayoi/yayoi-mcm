@@ -17,7 +17,11 @@ local MAP_UI = { class = "/Game/Blueprints/UI/Map/WB_MapUI" }
 local widgets, shown = {}, {}
 local font                          -- a font of the game that has Japanese. nil before looking for it
 
+local dressed                       -- the font of the game's own look { font =, above = how far its letters reach above the line }, or nil for the plain look
+screen.failed = nil                 -- why a part with a picture could not be made
+
 function screen.forget_font() font = nil end
+function screen.dress(how) dressed, screen.failed = how, nil end
 
 -- Looks for a Japanese text on the screen and borrows its font. The standard one if there is none.
 local function find_font()
@@ -83,14 +87,20 @@ end
 function screen.box(key, x, y, width, height, color, layer)
     put(key, { class = "/Script/UMG.Image", parent = MAP_UI,
                set = { ColorAndOpacity = color or { R = 0, G = 0, B = 0, A = 0.8 } },
-               slot = { Anchors = MIDDLE, Position = { X = x, Y = y }, Size = { X = width, Y = height }, ZOrder = layer or color and 91 or 90 } },
-        x .. "|" .. y .. "|" .. width .. "|" .. height .. (color and "|" .. color.R .. color.B or ""))
+               slot = { Anchors = MIDDLE, Position = { X = x, Y = y }, Size = { X = width, Y = height }, ZOrder = layer or (color and 91 or 90) + (dressed and 10 or 0) } },
+        x .. "|" .. y .. "|" .. width .. "|" .. height .. (color and "|" .. color.R .. color.B .. (color.A or 1) or ""))
 end
 
 function screen.write(key, x, y, text, size, color, limit, layer)
     if text == "" and not widgets[key] then return end
     local head, rest = cut(text, limit)
     if rest ~= "" then text = cut(text, limit - 3) .. "..." end
+    if dressed then
+        put(key, { class = "/Script/UMG.TextBlock", parent = MAP_UI, set = screen.letters(text, size, color, color.R == 1 and 2 or 1),
+                   slot = { Anchors = MIDDLE, Position = { X = x, Y = y + math.floor((1 - dressed.above) * size * 4 / 3 + 0.5) }, AutoSize = true, ZOrder = layer or 101 } },
+            text .. "|" .. size .. "|" .. color.R .. color.B .. "|" .. x .. "|" .. y)
+        return
+    end
     if font == nil then find_font() end
     local set = { Text = text, ["Font.Size"] = size, ColorAndOpacity = { SpecifiedColor = color } }
     if font then
@@ -100,6 +110,40 @@ function screen.write(key, x, y, text, size, color, limit, layer)
     put(key, { class = "/Script/UMG.TextBlock", parent = MAP_UI, set = set,
                slot = { Anchors = MIDDLE, Position = { X = x, Y = y }, AutoSize = true, ZOrder = layer or 91 } },
         text .. "|" .. color.R .. color.B .. "|" .. x .. "|" .. y)
+end
+
+-- What a text of the game's own look gets.
+function screen.letters(text, size, color, outline)
+    return { Text = text, ["Font.Size"] = size, ["Font.FontObject"] = dressed.font.object, ["Font.TypefaceFontName"] = dressed.font.face,
+             ["Font.OutlineSettings.OutlineSize"] = outline, ColorAndOpacity = { SpecifiedColor = color } }
+end
+
+-- A text around a point, only in the game's own look.
+function screen.middle(key, x, y, text, size, color, layer)
+    if text == "" and not widgets[key] then return end
+    y = y + math.floor((0.88 - dressed.above) * size * 4 / 3 + 0.5)
+    put(key, { class = "/Script/UMG.TextBlock", parent = MAP_UI, set = screen.letters(text, size, color, 2),
+               slot = { Anchors = MIDDLE, Alignment = { X = 0.5, Y = 0.5 }, Position = { X = x, Y = y }, AutoSize = true, ZOrder = layer } },
+        text .. "|" .. size .. "|" .. color.R .. color.B .. "|" .. x .. "|" .. y)
+end
+
+-- A part with a picture of the game. set is what it gets, stamp what tells it from another one at the same place.
+function screen.picture(key, x, y, width, height, set, layer, stamp)
+    local ok, why = pcall(put, key, { class = "/Script/UMG.Image", parent = MAP_UI, set = set,
+        slot = { Anchors = MIDDLE, Position = { X = x, Y = y }, Size = { X = width, Y = height }, ZOrder = layer } },
+        x .. "|" .. y .. "|" .. width .. "|" .. height .. "|" .. stamp)
+    if not ok then screen.failed = key .. ": " .. tostring(why) end
+end
+
+-- Removes the one of this name.
+function screen.take(key)
+    if widgets[key] then widgets[key]:remove(); widgets[key], shown[key] = nil, nil end
+end
+
+function screen.count()
+    local count = 0
+    for _ in pairs(widgets) do count = count + 1 end
+    return count
 end
 
 -- Removes what has a name that matches pattern.

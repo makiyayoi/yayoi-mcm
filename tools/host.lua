@@ -125,6 +125,31 @@ do
     end
 end
 
+-- With ART the pictures, fonts and sounds of the game are there. Without it the menu falls back to its plain look. ART can also be the part
+-- of a path that is missing. BAD_PART: parts with a picture cannot be made.
+SOUNDS, LOOKS = {}, {}
+unreal.system.LoadAsset_Blocking = function(path)
+    if not ART then return nil end
+    if type(ART) == "string" and path:find(ART, 1, true) then error("no such asset") end
+    return path
+end
+do
+    local call, make = unreal.object.call, getmetatable(unreal.widget).__call
+    local class = unreal.class
+    unreal.class = function(path)
+        if path == "/Script/Project.ProjectSoundManager" then return { Get = function() return "/T.Sounds" end } end
+        return class(path)
+    end
+    unreal.object.call = function(path, name, ...)
+        if path == "/T.Sounds" then assert(name == "PlaySystemSE"); SOUNDS[#SOUNDS + 1] = ...; return end
+        return call(path, name, ...)
+    end
+    getmetatable(unreal.widget).__call = function(self, d)
+        if BAD_PART and d.set["Brush.ResourceObject"] then error("no such property") end
+        return make(self, d)
+    end
+end
+
 local mods, watchers, ticks, onload, saves = {}, {}, {}, {}, {}
 LOG = {}
 local function copy(v)
@@ -142,7 +167,11 @@ function start(id, file, needs)
     mods[id] = offers
     local own = {
         null = "NULL",
-        log = function(...) LOG[#LOG + 1] = id .. ": " .. table.concat({ ... }, " ") end,
+        log = function(...)         -- what the menu notes about its own look goes apart
+            local line = table.concat({ ... }, " ")
+            local into = (line:find("^opened with the ") or line:find("plain boxes", 1, true) and line:find("own look", 1, true)) and LOOKS or LOG
+            into[#into + 1] = id .. ": " .. line
+        end,
         every = function(span, fn)
             if not EVERY_ON then return end         -- only for the combinations that use it
             local left = span
@@ -198,10 +227,19 @@ function frame(seconds, backwards)  -- also run in reverse order, to see that th
 end
 function save_state() return copy(saves) end
 function load_state(state) saves = copy(state); for _, fn in ipairs(onload) do fn { start = "load" } end end
+-- With ART the rows have a round mark instead of "> ". It is written here as without it, so that the tests can read both.
+local ROW_TEXTS = { [-619] = true, [-231] = true, [-887] = true, [250] = true, [-682] = true }      -- where the texts of rows start
 function screen_text()
     local t = {}
     for w in pairs(LIVE) do
-        if w.d.set.Text then t[#t + 1] = { w.d.slot.Position.Y, w.d.slot.Position.X, w.d.set.Text } end
+        local text, at = w.d.set.Text, w.d.slot.Position
+        if text then
+            if ART and text ~= "" and (ROW_TEXTS[at.X] or w.d.slot.Alignment and at.Y > 80) then
+                local red = w.d.set.ColorAndOpacity.SpecifiedColor.R
+                text = ((red == 1 or red == 0.965 or at.X == -619 and red == 0.871) and "> " or "   ") .. text
+            end
+            t[#t + 1] = { at.Y, at.X, text }
+        end
     end
     table.sort(t, function(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[2] < b[2] end)
     local s = ""

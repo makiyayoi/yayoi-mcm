@@ -1400,6 +1400,68 @@ x = helper('{ { name = "a", type = "number", title = "A", default = 3 } }')
 x.wait(30)
 ok("mcm.lua: if refused, it logs the reason once and goes on with the defaults", x.log.count("not in the settings menu") == 1 and "help: item 1 (a): needs min and max" in x.log)
 
+# the look of the game's own windows (src/skin.lua)
+def skinned(before="ART = true", language="ja"):
+    x = Game(before=before)
+    x.g.LG = language
+    x.start(ROOT / "build" / "yayoi-mcm")
+    x.start(ROOT / "build" / "yayoi-mcm-sample")
+    x.wait()
+    x.press("F8")
+    x.wait(8)
+    return x
+
+
+def pictures(x):
+    return sum(1 for w in x.g.LIVE if w["d"]["set"]["Brush.ResourceObject"])
+
+
+def said(x):
+    return "\n".join(x.g.LOOKS.values())
+
+
+k = skinned()
+ok("Look: with the pictures of the game there, they are used, and the log says how long opening took",
+   pictures(k) > 20 and re.search(r"opened with the game's own look, \d+ parts.*longest frame \d+ ms", said(k)) and "plain boxes" not in said(k))
+k.press("Enter", "Down", "Right")
+ok("Look: the same controls. The selected row, the value and the slider", row(k.text, "Text Size") == (True, "32"))
+k.press("Up", "Up", "Enter")
+k.wait(3)
+ok("Look: a question is in the middle, with Cancel selected", "> Cancel\n" in k.text and "   Reset All\n" in k.text[k.text.index("> Cancel"):])
+k.g.MX, k.g.MY = 960 + 400, 540 + 120
+k.press("LeftMouseButton")
+ok("Look: a click beside the answers closes it and changes nothing", "> Cancel\n" not in k.text and row(k.text, "Text Size")[1] == "32")
+k.press("Enter")
+k.wait(3)
+k.g.MX, k.g.MY = 960, 540 + 186
+k.press("LeftMouseButton")
+k.wait()
+ok("Look: a click on the second answer chooses it", "> Cancel\n" not in k.text and row(k.text, "Text Size")[1] == "30")
+ok("Look: the sounds of the game", {"Cursor", "Decide", "Cancel"} <= set(k.g.SOUNDS.values()))
+k.press("BackSpace", "Down", "Enter", "Up", "Up")
+ok("Look: the switch of the test build", row(k.text, "Game Look (Test)") == (True, "On"))
+k.press("Enter")
+k.wait()
+ok("Look: switched off, it is the plain one at once", pictures(k) == 0 and row(k.text, "Game Look (Test)") == (True, "Off"))
+k.press("Enter")
+k.wait()
+ok("Look: and back", pictures(k) > 20 and row(k.text, "Game Look (Test)") == (True, "On") and not k.g.save_state()["makiyayoi.yayoi-mcm"]["values"])
+k.press("F8")
+k.wait()
+ok("Look: after closing nothing stays", sum(1 for _ in k.g.LIVE) == 0 and k.free and not re.search(r'"\]:\d+:|attempt', k.log))
+for missing in ("options1", "common_window_01", "entry_01", "RodinCattleya"):
+    k = skinned(f'ART = "{missing}"')
+    ok(f"Look: without {missing} it is the plain one", pictures(k) == 0 and "> Sample Mod\n" in k.text.replace("   Sample Mod", "> Sample Mod") and "plain boxes" in said(k) and "Game Look" not in k.text)
+k = skinned("ART = true BAD_PART = true")
+k.press("F8")
+k.wait(8)
+k.press("F8")
+k.wait(8)
+ok("Look: if the pictures cannot be drawn it is the plain one, and stays so", pictures(k) == 0 and said(k).count("does not work") == 1 and sum(1 for _ in k.g.LIVE) > 20)
+for code in ("en", "ko", "zh-Hans", "zh-Hant"):
+    k = skinned(language=code)
+    ok(f"Look: also in {code}", pictures(k) > 20 and "plain boxes" not in said(k))
+
 # together with demon-followers
 if (FOLLOW / "build" / "demon-followers").is_dir():
     game_side = re.search(r"L\.execute\(r'''(.*?)'''\)", (FOLLOW / "tools" / "test.py").read_text(encoding="utf-8"), re.S)[1]
@@ -1417,6 +1479,11 @@ if (FOLLOW / "build" / "demon-followers").is_dir():
     local dnew, unew = getmetatable(D.object).__call, getmetatable(U.object).__call
     unreal = both(D, U)
     rawset(unreal, "widget", U.widget)
+    local system = both(D.system or {}, U.system)
+    rawset(unreal, "system", setmetatable({ LoadAsset_Blocking = function(path)     -- the plain look here
+        if path:find("/Design/", 1, true) then return nil end
+        return system.LoadAsset_Blocking(path)
+    end }, { __index = system }))
     rawset(unreal, "object", setmetatable({ find = U.object.find,
         get = function(o, k) if o == "set" or o:find("^a%d+$") or o == "pawn" or o:find("^mesh:") or o == "asset" or o:find("^cap:") then return dget(o, k) end return uget(o, k) end,
         call = function(o, f, ...) if f:find("Ignored") or f:find("Key") or f:find("^SetProject") or f:find("Visib") or f:find("Gamepad") then return ucall(o, f, ...) end return dcall(o, f, ...) end },
