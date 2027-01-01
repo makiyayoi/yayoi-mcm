@@ -277,6 +277,7 @@ The value column shows `Open` (`Run` for a `button`, which works the same way). 
 `menu.show_value(ID, "name of the item", "text")`, which shows at once even while the menu is open. `nil` brings `Open` back. Registering again uses the `value` given then.
 The text then no longer says that a screen opens, so say it in `help`.
 `sample/yayoi-mcm-sample/panel.lua` (MIT) shows all of it: stopping the controls, drawing, and giving everything back however it ends.
+To go back to the menu when your screen closes, call `menu.open(ID, "name of the item")` from inside a callback, after you have given the controls back. The menu opens at your mod with that item selected, or at the top of your items without a name. It waits for up to 2 seconds until the player is free, and does not open in a battle. It came after 1.1.0 and is an error in older menus, so use `pcall(function() menu.open(ID, name) end)` if your mod works without it too.
 Stop the controls with `SetProjectIgnoreAllInput` while your screen is open. The menu sees that and does not open when its key is pressed.
 
 ## Messages between mods

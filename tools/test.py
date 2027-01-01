@@ -1812,6 +1812,53 @@ say(n, KILL)
 say(n, KILL)
 ok("With a menu that has no notices, nothing happens. The log says so once", n.g.TOOK is False and n.log.count("no notice: ") == 1 and "author.notice, 1 items" in n.log)
 
+# back to the menu from a screen of another mod (menu.open)
+OPENER = """
+local menu = infinifusion.mod("makiyayoi.yayoi-mcm")
+infinifusion.tick.on(function()
+    if not DONE then DONE = true; menu.register("opener", { title = "Opener", items = { { name = "on", type = "toggle", title = "First", default = true },
+        { name = "mine", type = "screen", title = "Mine", enabled_by = "on" }, { name = "sheet", type = "page", title = "Sheet" }, { name = "deep", page = "sheet", type = "toggle", title = "Deep", default = true } } }) end
+    if GO ~= LAST then LAST = GO; local to = GO; local fine, why = pcall(function() menu.open(to[1], to[2]) end); if not fine then infinifusion.log("opener: " .. tostring(why)) end end
+end)
+"""
+k = Game()
+k.start(ROOT / "build" / "yayoi-mcm")
+client(k, "first", """local menu = infinifusion.mod("makiyayoi.yayoi-mcm") local d
+infinifusion.tick.on(function() if not d then d = true menu.register("first", { title = "First Mod", items = { { name = "x", type = "toggle", title = "Other", default = true } } }) end end)""")
+client(k, "opener", OPENER)
+k.wait()
+
+
+def opened(*to):
+    k.g.GO = k.lua.table(*to)
+    k.wait(6)
+    return k.g.screen_text()
+
+
+ok("menu.open opens the menu at that item, and does not use it", row(opened("opener", "mine"), "Mine") == (True, "Open") and k.g.STOP is True)
+ok("While it is open, it only goes there, to a page too", (row(opened("opener", "deep"), "Deep") or [0])[0])
+k.press("F8")
+k.wait()
+ok("Everything is given back", k.free)
+ok("An item that is not there: the top of that mod", (row(opened("opener", "gone"), "First") or [0])[0])
+k.press("F8")
+k.wait()
+k.lua.execute("BATTLE = true")
+opened("opener", "mine")
+k.wait(40)
+k.lua.execute("BATTLE = false")
+k.wait()
+ok("Not in a battle, and not long after it either", k.free and "Mine" not in k.g.screen_text())
+k.lua.execute("STOP = true")
+opened("opener", "mine")
+k.lua.execute("STOP = false")
+k.wait(6)
+ok("It waits a moment for the controls", (row(k.g.screen_text(), "Mine") or [0])[0])
+k.press("F8")
+k.wait()
+opened("nobody")
+ok("A mod that is not registered is an error", "open takes the id of a registered mod" in k.log and k.free)
+
 # the radial menu
 for label, fine in radial.check():
     ok(label, fine)

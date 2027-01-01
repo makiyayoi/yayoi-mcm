@@ -949,6 +949,7 @@ local held = {}                     -- keys held down { [name] = seconds until i
 local lasting = {}                  -- how long they have been held { [name] = seconds }
 local long                          -- how long D-pad Right has been held, in seconds. nil if it is not, or has worked already
 local told                          -- the last reason for not opening that was noted
+local wanted_at                     -- where another mod wants this screen to open { id =, name =, left = seconds until it is too late }, or nil
 local was_stopped = true            -- whether the controls of the game were stopped in the frame before
 local leaving                       -- the item whose own screen comes next. This one closes when the key is let go
 local pending                       -- what to tell after closing { mod, item, event = "open_screen" or "pressed" }
@@ -1068,11 +1069,26 @@ end
 
 ---------------------------------------------------------------- opening, and the radial menu
 
+-- Goes to a mod, and to its item of that name if it has one that can be used. Only selects it.
+local function go_to(id, name)
+    drop, list, capture, drag, leaving = nil, nil, nil, nil, nil
+    chosen, pane, at, page = id, "items", 1, nil
+    for _, item in ipairs(mods[id].all) do
+        if item.name == name and active(id, item) then
+            page = item.home.type == "page" and item.home or nil
+            at = place_in(shown(), item) or 1
+            break
+        end
+    end
+    settle()
+end
+
 -- Opens this screen. With an item it starts there, and a list, a page or a question is opened too. The controls may be stopped already.
-local function open_menu(player, id, item)
+-- to: { id =, name = } only selects that.
+local function open_menu(player, id, item, to)
     translate()
     offer_places()
-    open, held, leaving, game_pad, dirty = true, {}, nil, nil, false
+    open, held, leaving, game_pad, dirty, wanted_at = true, {}, nil, nil, false, nil
     chosen, pane, at, page = order[1], "mods", 1, nil      -- always starts at the top of the list on the left
     if game.stopped() ~= player then game.stop(player) end
     covers.hide()
@@ -1080,9 +1096,16 @@ local function open_menu(player, id, item)
         chosen, pane, page = id, "items", item.home.type == "page" and item.home or nil
         at = place_in(shown(), item) or 1
         if usable(id, item) then use(item) end
-    end
+    elseif to then go_to(to.id, to.name) end
     draw()
 end
+
+-- For a mod that had a screen of its own open: brings this one back, at the mod and the item. It opens as soon as the player is free, and
+-- not at all if that takes more than 2 seconds.
+infinifusion.offer("open", function(id, name)
+    if not mods[id] then error("open takes the id of a registered mod, then the name of an item if you like", 0) end
+    wanted_at = { id = id, name = name, left = 2 }
+end)
 
 -- Why an item cannot be used now, such as "Needs Enabled: On", or nil.
 local function reason(id, item)
@@ -1131,6 +1154,7 @@ end
 
 -- Holding D-pad Right, or the key of the radial menu. Opens this screen if there is nothing else in it.
 local function open_wheel(player)
+    wanted_at = nil
     translate()
     offer_places()
     local _, more = wheel_entries()
@@ -1289,7 +1313,7 @@ infinifusion.tick.on(function(frame)
     try("notices", show_notices, player, frame.seconds)
     if open and player ~= game.stopped() then close() end       -- another map
     if round and player ~= game.stopped() then close_wheel() end
-    if not player then was_stopped, pending = true, nil; return end
+    if not player then was_stopped, pending, wanted_at = true, nil, nil; return end
     KEYS.menu[1] = value_of(ME, OPEN)
     if not started then
         started = true
@@ -1338,6 +1362,12 @@ infinifusion.tick.on(function(frame)
         was_stopped = stopped
         local by_key = watch_keys(player, free)
         local wanted = pressed("menu")
+        if wanted_at and not wanted then
+            local to = wanted_at
+            to.left = to.left - frame.seconds
+            if free and not game.busy(player) and not game.restoring() then long, told = nil, nil; open_menu(player, nil, nil, to); return end
+            if to.left < 0 then wanted_at = nil; infinifusion.log("not opened for " .. to.id .. ": the player is not free") end
+        end
         if pressed("pad_menu") then long = 0
         elseif long and not any("pad_menu", "IsInputKeyDown") then long = nil
         elseif long then long = long + frame.seconds end
@@ -1357,6 +1387,10 @@ infinifusion.tick.on(function(frame)
 
     was_stopped = true
     if not game.on_field() then close(); return end
+    if wanted_at then
+        go_to(wanted_at.id, wanted_at.name)
+        wanted_at, dirty = nil, true
+    end
     game.keep_stopped(player)
     covers.keep_hidden(frame.seconds)
 
