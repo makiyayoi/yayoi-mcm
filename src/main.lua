@@ -617,7 +617,8 @@ local SIZE = TEXT_SIZE
 -- In the game's own look everything keeps the distance GAP from the line around the window, and from the line between the two sides. Plates,
 -- headings, descriptions and key hints start at the same place, the texts on a plate INDENT further in. ARROWS: where a value with arrows starts.
 local GAP, INDENT, ARROWS = 24, 12, 24
--- There are scroll bars there too, at the right of both sides: how wide, the room before them, and how far beside them a click still counts.
+-- There are scroll bars there too, at the right of both sides. They only show if there is more to see, but their room is always kept,
+-- so that the rows are equally wide on every page: how wide, the room before them, and how far beside them a click still counts.
 local bars = { width = 6, gap = 10, beside = 6, shortest = 30,
                view = {} }          -- where one was moved to { mods =, items =, list = { first = the first row, index = the selected one, key = of what, rows =, count = } }.
                                     -- Without it the selected row is in the middle
@@ -963,7 +964,7 @@ end
 function bars.draw()
     for _, name in ipairs { "mods", "items", "list" } do
         local there
-        for _, rail in ipairs(bars.all()) do if rail.which == name then there = rail end end
+        for _, rail in ipairs(bars.all()) do if rail.which == name and rail.from then there = rail end end
         if there then skin.rail(name, there.x, there.y, bars.width, there.height, there.from, there.long, drag and drag.rail == name) else skin.no_rail(name) end
     end
 end
@@ -995,7 +996,7 @@ end
 function bars.take(x, y)
     for _, rail in ipairs(bars.all()) do
         if x >= rail.x - bars.beside and x <= rail.x + bars.width + bars.beside and y >= rail.y and y <= rail.y + rail.height then
-            if not rail.from then return false end
+            if not rail.from then return nil end
             drag = { rail = rail.which, grip = y - rail.from, wait = 0.08 }
             if y < rail.from or y > rail.from + rail.long then
                 drag.grip = rail.long // 2

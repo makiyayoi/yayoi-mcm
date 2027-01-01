@@ -140,10 +140,10 @@ function skin.no_focus(name)
     for _, side in ipairs { " left", " middle", " right" } do screen.take("skin focus " .. name .. side) end
 end
 
--- A scroll bar. The rail is always there, the thumb (from, long) only if there is something to scroll.
+-- A scroll bar: the rail, and on it the thumb (from, long).
 function skin.rail(name, x, y, width, height, from, long, held)
     screen.box("skin rail " .. name, x, y, width, height, seen(skin.TRACK, 0.35), 94)
-    if from then screen.box("skin thumb " .. name, x, from, width, long, held and skin.YELLOW or skin.BRASS, 95) else screen.take("skin thumb " .. name) end
+    screen.box("skin thumb " .. name, x, from, width, long, held and skin.YELLOW or skin.BRASS, 95)
 end
 function skin.no_rail(name) screen.take("skin rail " .. name); screen.take("skin thumb " .. name) end
 

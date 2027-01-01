@@ -1977,7 +1977,7 @@ ok("Look: a page with many headings stays above the description, and all of it c
 
 # the scroll bars, on the same page
 def thumbs(x):
-    """The scroll bars: { left edge: (top, height) of the thumb, or None }"""
+    """The scroll bars: { left edge: (top, height) of the thumb }"""
     bars = [p for p in plates(x) if p[2] == 6]
     found = {}
     for left, top, _, high in sorted(bars, key=lambda p: -p[3]):
@@ -1992,12 +1992,12 @@ def mouse(x, left, top, frames=1):
 
 
 LEFT, RIGHT = -318, 632
-ok("Look: both sides have a rail, and a thumb only where there is more", thumbs(k) == {LEFT: None, RIGHT: None})
-short = plates(k)
+ok("Look: no scroll bar where everything can be seen", thumbs(k) == {})
+ends = {p[0] + p[2] for p in plates(k) if p[3] == 28 and p[2] > 300 and p[0] in (-264, 226)}
 k.press("Up", "Enter")
 k.wait()
 top, high = thumbs(k)[RIGHT]
-ok("Look: the thumb starts at the top", thumbs(k)[LEFT] is None and top == -290 and 30 <= high < 448)
+ok("Look: the thumb starts at the top", LEFT not in thumbs(k) and top == -290 and 30 <= high < 448)
 k.g.MX, k.g.MY = 960 + RIGHT + 3, 540 + top + 5
 k.tick("LeftMouseButton", "LeftMouseButton")
 ok("Look: taking the thumb moves nothing", thumbs(k)[RIGHT] == (top, high) and row(k.text, "Row 0")[0])
@@ -2018,13 +2018,14 @@ ok("Look: then the keys go on from the selected row", not row(k.text, selected) 
 k.g.MX = 960 + LEFT + 3
 text = k.text
 k.press("LeftMouseButton")
-ok("Look: a rail without a thumb does nothing", k.text == text)
+ok("Look: a click where no scroll bar is does nothing", k.text == text)
+ok("Look: the rows are as wide with a scroll bar as without", ends and ends == {p[0] + p[2] for p in plates(k) if p[3] == 28 and p[2] > 300 and p[0] in (-264, 226)})
 
 # the narrow window of a long list, and a page where nothing else can be selected
 x = skinned()
 x.press("Enter", "Down", "Down", "Down", "Enter")
 x.wait()
-ok("Look: a long list has one rail", len(thumbs(x)) == 1)
+ok("Look: nor in a long list with few rows", thumbs(x) == {})
 OFF = "{ type = 'toggle', name = 'on', title = 'Enabled', default = false }," + ",".join(f"{{ type = 'button', name = 'b{i}', title = 'Row {i}', enabled_by = 'on' }}" for i in range(30))
 x = Game(before="ART = true")
 x.start(ROOT / "build" / "yayoi-mcm")
