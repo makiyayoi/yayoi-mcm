@@ -1443,6 +1443,8 @@ local function open_wheel(player)
     local _, more = wheel_entries()
     if not more then open_menu(player); return end
     round, game_pad, dirty = { wheel = 1, rest = 0 }, nil, false
+    dress()
+    skin.sound("Decide")
     game.stop(player)
     show_wheel()
 end
@@ -1456,11 +1458,12 @@ local function choose(player)
         return
     end
     local id, item = entry.id, entry.item
-    if not active(id, item) then return end
-    if item.type == "toggle" or item.type == "choice" then change(id, item, 1); dirty = true
+    if not active(id, item) then skin.sound("Error"); return end
+    if item.type == "toggle" or item.type == "choice" then skin.sound("Decide"); change(id, item, 1); dirty = true
     elseif item.type == "list" or item.type == "page" or item.confirm then
         round.after = function() round = nil; wheel.hide(); open_menu(player, id, item) end
     else                            -- told once the buttons of the game are back, as the mod may look whether the player is free
+        skin.sound("Decide")
         round.after = function() close_wheel(); pending = { id, item.name, event = item.type == "screen" and "open_screen" or "pressed" } end
     end
 end
@@ -1477,10 +1480,10 @@ local function tick_wheel(player, seconds, any)
         if not any("use", "IsInputKeyDown") and not any("click", "IsInputKeyDown") and not any("shoulders", "IsInputKeyDown") then round.after() else wheel.tick(seconds) end
         return
     end
-    if any("pad_back", "WasInputKeyJustReleased") or any("escape", "WasInputKeyJustReleased") then round.after = close_wheel; return end
+    if any("pad_back", "WasInputKeyJustReleased") or any("escape", "WasInputKeyJustReleased") then skin.sound("Cancel"); round.after = close_wheel; return end
     if any("menu", "WasInputKeyJustPressed") then round.at = nil; round.after = function() round = nil; wheel.hide(); open_menu(player) end; return end
     local key = value_of(ME, WHEEL_KEY)
-    if key ~= "" and unreal.object.call(player, "WasInputKeyJustPressed", key) then close_wheel(); return end
+    if key ~= "" and unreal.object.call(player, "WasInputKeyJustPressed", key) then skin.sound("Cancel"); close_wheel(); return end
 
     local was, was_pad = round.at, pad
     round.rest = math.max(0, round.rest - seconds)
@@ -1509,7 +1512,8 @@ local function tick_wheel(player, seconds, any)
             round.at = mx * mx + my * my > wheel.DISC * wheel.DISC and wheel.direction(mx, my) or nil
         end
     end
-    if clicked and not round.at then round.after = close_wheel      -- a click in the middle
+    if step and dirty or round.at ~= was and round.at then skin.sound("Cursor") end
+    if clicked and not round.at then skin.sound("Cancel"); round.after = close_wheel      -- a click in the middle
     elseif clicked or any("use", "WasInputKeyJustPressed") then choose(player) end
     if round.at ~= was or pad ~= was_pad or dirty then dirty = false; show_wheel() end
     wheel.tick(seconds)

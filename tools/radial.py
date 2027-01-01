@@ -77,7 +77,7 @@ def seen(g):
 
 
 def wedges(g):
-    return [p for p in g.g.parts().values() if p.width == 608]
+    return [p for p in g.g.parts().values() if p.width == 660]
 
 
 def check():
@@ -91,12 +91,12 @@ def check():
     g.hold_right()
     g.wait()
     yield "Radial: it opens and the controls of the game stop", "Yayoi\nMCM" in g.text or "Yayoi MCM" in g.text and "MCM Settings" not in g.text and g.g.STOP and g.g.ROWS == 0
-    yield "Radial: eight wedges and the middle, all with a picture and in place", len(wedges(g)) == 10 and all(p.picture and p.x == 0 and p.y == 0 for p in wedges(g)) and sorted(p.turn for p in wedges(g)) == [0, 0] + [i * 45 for i in range(8)]
+    yield "Radial: eight wedges and the middle, all with a picture and in place, with the lines and the light", len(wedges(g)) == 11 and all(p.picture and p.x == 0 and p.y == 0 for p in wedges(g)) and sorted(p.turn for p in wedges(g)) == [0, 0, 0] + [i * 45 for i in range(8)]
     yield "Radial: 'Enabled' has the name of its mod, and radial gives another text", "Round Mod" in g.text and "Start Now" in g.text and "Enabled" not in g.text
     yield "Radial: nothing is chosen at first, and the buttons are explained", "A: Select" in g.text and "B: Close" in g.text
     stick(g, 1)
     stick(g)
-    golden = [p.turn for p in wedges(g) if p.color["R"] > 0.8]
+    golden = [p.turn for p in wedges(g) if 0.4 < p.color["R"] < 0.5]
     yield "Radial: the stick chooses, and the choice stays when it is let go", golden == [90] and g.text.count("Off") == 2 and "A: Select" not in g.text
     g.press(A)
     g.wait(2)
@@ -130,10 +130,10 @@ def check():
     g.wait(2)
     yield "Radial: an item whose toggle is off cannot be used", seen(g) == [] and g.g.STOP
     back = {p.turn: p.color for p in wedges(g) if p.turn}
-    yield "Radial: it is gray instead of gold, and the middle says why", "Needs Enabled: On" in g.text and not any(c["R"] > 0.8 for c in back.values()) and back[180]["R"] > 0.2
+    yield "Radial: it is gray instead of gold, and the middle says why", "Needs Enabled: On" in g.text and not any(c["R"] > 0.4 for c in back.values()) and back[180]["R"] > 0.1
     stick(g, 0.7, 0.7)
     back = {p.turn: p.color for p in wedges(g) if p.turn}
-    yield "Radial: not pointed at, it is as faint as an empty place, without the reason", back[180]["A"] == back[90]["A"] < 0.5 and "Needs" not in g.text and back[45]["R"] > 0.8
+    yield "Radial: not pointed at, it is as faint as an empty place, without the reason", back[180]["A"] == back[90]["A"] <= 0.5 and "Needs" not in g.text and back[45]["R"] > 0.4
     for name, texts in (("next", ("Needs Lock On", "Without Any Key At All: Off")), ("inner", ("Needs Enabled: On",))):
         h = game({3: name})
         h.hold_right()
@@ -148,6 +148,27 @@ def check():
     waits = g.g.STOP and seen(g) == []
     g.wait(5)
     yield "Radial: a button closes it once A is let go, and is told when the controls are back", waits and seen(g) == ["pressed go true"] and g.free and g.text == ""
+
+    g = game({3: "enabled", 5: "form", 2: "go"}, ART=True)
+    g.hold_right()
+    g.wait()
+    fonts = {w["d"]["set"]["Font.FontObject"] for w in g.g.LIVE if w["d"]["set"]["Text"]}
+    yield "Radial: with the look of the game it has its font, and the same words", len(fonts) == 1 and "RodinCattleya" in next(iter(fonts)) and "Start Now" in g.text and len(wedges(g)) == 11
+    stick(g, 1)
+    g.press(A)
+    stick(g, 0.7, -0.7)
+    stick(g, -1)
+    stick(g)
+    g.press(B)
+    g.wait()
+    sounds = list(g.g.SOUNDS.values())
+    yield "Radial: and its sounds: opened, moved, switched, moved twice, closed", sounds == ["Decide", "Cursor", "Decide", "Cursor", "Cursor", "Cancel"] and g.free and g.text == ""
+    g = game({3: "enabled", 5: "form"}, ART=True)
+    g.hold_right()
+    stick(g, 0, -1)
+    g.press(A)
+    g.wait()
+    yield "Radial: what cannot be used sounds like an error", list(g.g.SOUNDS.values())[-1] == "Error" and seen(g) == []
 
     for name, event in (("call", "pressed call true"), ("own", "open_screen own true")):
         g = game({3: name})
@@ -213,7 +234,7 @@ def check():
     g.hold_right()
     g.wait()
     seen_first = "1 / 3" in g.text and "LB" in g.text and "Yayoi MCM" in g.text and "Start Now" not in g.text
-    yield "Radial: with several, the number and the buttons are below on a plate", seen_first and len(wedges(g)) == 10 and [p.y for p in g.g.parts().values() if p.width == 250] == [334]
+    yield "Radial: with several, the number and the buttons are below on a plate", seen_first and len(wedges(g)) == 11 and [p.y for p in g.g.parts().values() if p.width in (250, 248)] == [352, 352]
     stick(g, 1)
     g.tick(RB, RB)
     g.tick(up=RB)
@@ -270,7 +291,7 @@ def check():
 
     g = game({3: "go", "key": "P"})
     g.press("P")
-    g.wait()
+    g.wait(6)
     opened = "Click: Select" in g.text and "Esc: Close" in g.text
     g.g.MX, g.g.MY = 960 + 200, 540
     g.tick()
@@ -317,7 +338,7 @@ def check():
     g.g.new_map()
     g.g.MX = 960 + 200
     g.wait(5)
-    yield "Radial: it comes back when the window of the field was made anew", len(wedges(g)) == 10 and all(p.picture for p in wedges(g)) and "Start Now" in g.text
+    yield "Radial: it comes back when the window of the field was made anew", len(wedges(g)) == 11 and all(p.picture for p in wedges(g)) and "Start Now" in g.text
 
     for about in ({"NO_PICTURE": True}, {"NOT_FOUND": True}):
         g = game({3: "go"}, **about)
