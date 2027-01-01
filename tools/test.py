@@ -1928,42 +1928,89 @@ ok("A mod that is not registered is an error", "open takes the id of a registere
 
 # the button help of the game, which looks the buttons up in the table when it is drawn
 HELP = """
-local all, call, get = unreal.widget.GetAllWidgetsOfClass, unreal.object.call, unreal.object.get
-GREY, ICON, KEYTEXT, LOOKUPS = false, "X", "H", 0
-function draw_help() ICON, KEYTEXT = ROWS > 0 and "X" or "B", ROWS > 0 and "H" or "" end
+local all, call, get, make = unreal.widget.GetAllWidgetsOfClass, unreal.object.call, unreal.object.get, getmetatable(unreal.object).__call
+VIEW, ICON, KEYTEXT, LOOKUPS, GAMEPAD, SEEN, FLASH = true, "X", "H", 0, false, false, 0
+local function look_up() LOOKUPS = LOOKUPS + 1; ICON, SEEN = ROWS > 0 and "X" or "B", GAMEPAD end
+function draw_help() look_up(); KEYTEXT = ROWS > 0 and "H" or "" end
+smtvv.pad = { CheckGamePadUI = function() return GAMEPAD end }
 unreal.widget.GetAllWidgetsOfClass = function(class, top)
-    if class:find("WB_BtnHelp", 1, true) then return { class:find("ActionMappingIcon", 1, true) and "/T.Icon" or "/T.Help" } end
+    if class:find("WB_BtnIcon2_C", 1, true) then return { "/T.Icon" } end
+    if class:find("WB_BtnHelp2_C", 1, true) then return { "/T.Help" } end
     return all(class, top)
 end
 unreal.object.call = function(path, name, ...)
-    if name == "ReloadPadIcon" then assert(path == "/T.Icon"); LOOKUPS = LOOKUPS + 1; ICON = ROWS > 0 and "X" or "B"; return end
+    if name == "UpdatePlatfrormTexture" then assert(path == "/T.Icon"); look_up(); return end
+    if name == "GetDynamicMaterial" then assert(path == "/T.Image"); return "/T.Paint" end
+    if name == "K2_GetVectorParameterValue" then assert(path == "/T.Paint" and ... == "NumPos"); return { R = ICON == "X" and 3 or 0, G = 1, B = 0, A = 1 } end
+    if name == "SetVectorParameterValue" then local _, to = ...; ICON = to.R == 3 and "X" or "B"; return end
     if name == "ReloadKeyboardText" then KEYTEXT = ROWS > 0 and "H" or ""; return end
     return call(path, name, ...)
 end
 unreal.object.get = function(path, name)
-    if name == "EstomaButtonHelpGrayOut" then return GREY end
+    if name == "Image_Btn" then return "/T.Image" end
+    if name == "BtnIconType" then return "Jump" end
+    if name == "EstomaButtonHelpView" then return VIEW end
     return get(path, name)
 end
-smtvv.common = { GetMapCommon = function() return "/T.MapCommon" end, GetMapUICtrl = function() return "/T.MapUI" end }"""
-k = Game()
-k.lua.execute(HELP)
-k.start(ROOT / "build" / "yayoi-mcm")
-k.wait()
+getmetatable(unreal.object).__call = function(self, d)
+    if d.object ~= "/T.MapCommon" then return make(self, d) end
+    VIEW = d.set.EstomaButtonHelpView
+    return { remove = function() VIEW = true end }
+end
+smtvv.common = { GetMapCommon = function() return "/T.MapCommon" end }
+function other_device(pad)          -- the game notices it after the mods had their turn
+    GAMEPAD = pad
+end
+function widgets_tick() if GAMEPAD and SEEN ~= GAMEPAD then look_up() end; if ICON == "B" then FLASH = FLASH + 1 end end"""
+
+
+def with_help():
+    x = Game()
+    x.lua.execute(HELP)
+    x.start(ROOT / "build" / "yayoi-mcm")
+    x.start(ROOT / "build" / "yayoi-mcm-sample")
+    x.wait()
+    return x
+
+
+def helped(x, frames=6):
+    for _ in range(frames):
+        x.wait(1)
+        x.g.widgets_tick()
+    return x.g.ICON
+
+
+k = with_help()
 k.press("F8")
-k.wait(5)
+helped(k)
+ok("Button help: opened with the keyboard, the buttons are as before", k.g.ROWS == 0 and k.g.ICON == "X")
+k.g.other_device(True)
+ok("Button help: a gamepad used while the menu is open does not turn them into B, not even for a frame", helped(k) == "X" and k.g.FLASH == 0)
+k.g.other_device(False)
+helped(k)
+k.g.other_device(True)
+ok("Button help: nor when it changes more than once", helped(k) == "X" and k.g.FLASH == 0)
+ok("Button help: the end of Estoma Sword does not draw it while the menu is open", k.g.VIEW is False)
+k.lua.execute("ICON = 'B'")
+ok("Button help: drawn by anything else, it is put back, with a line in the log", helped(k) == "X" and "button help: the game drew it again" in k.log)
 k.press("F8")
-k.wait(10)
-ok("Button help: nothing in the log if the game did not draw it while the menu was open", "button help" not in k.log and k.free and k.g.ICON == "X")
-k.press("F8")
-k.wait(5)
-k.lua.execute("GREY = true; draw_help()")
-ok("Button help: drawn while the menu is open, every button is B", (k.g.ICON, k.g.KEYTEXT) == ("B", ""))
-k.press("F8")
-k.wait(10)
-ok("Button help: right again after closing, and the log says that it happened", (k.g.ICON, k.g.KEYTEXT) == ("X", "H") and "button help: drawn while the buttons were stopped" in k.log and k.free)
+helped(k, 12)
+ok("Button help: after closing it is looked up again, and the game draws it by itself as before", (k.g.ICON, k.g.KEYTEXT, k.g.VIEW) == ("X", "H", True) and k.free)
 before = k.g.LOOKUPS
-k.wait(60)
-ok("Button help: looked up once, not in every frame", k.g.LOOKUPS == before)
+helped(k, 60)
+ok("Button help: and only once", k.g.LOOKUPS == before)
+k = with_help()
+k.lua.execute("other_device(true); draw_help()")
+k.press("F8")
+helped(k)
+k.g.other_device(False)
+helped(k)
+k.g.other_device(True)
+ok("Button help: opened with a gamepad, then the keyboard, then the gamepad again", helped(k) == "X" and k.g.FLASH == 0 and "cannot remember" not in k.log)
+k = with_help()
+k.hold_right()
+k.g.other_device(True)
+ok("Button help: the same with the radial menu", helped(k) == "X" and k.g.FLASH == 0 and k.g.ROWS == 0)
 
 # the radial menu
 for label, fine in radial.check():
