@@ -16,7 +16,7 @@ local PICTURES = {                  -- { path, width, height }
     window = { "/Game/Design/UI/CommonWindow/SSProjects/common_w_01/common_window_01.common_window_01", 2048, 2048 },
 }
 local CELLS = {                     -- where each part is in its picture { picture, x, y, width, height }
-    row = { "options", 10, 108, 1700, 92 }, frame = { "options", 10, 210, 1700, 92 }, bullet = { "options", 620, 312, 40, 40 },
+    row = { "options", 10, 108, 1700, 92 }, frame = { "options", 10, 210, 1700, 92 },
     knob = { "options", 570, 312, 40, 40 }, arrow = { "options", 10, 396, 48, 68 }, window = { "window", 748, 1148, 1296, 896 },
     title = { "window", 870, 564, 988, 64 }, question = { "window", 608, 782, 1436, 356 }, choice = { "window", 4, 520, 856, 108 },
     inside = { "window", 872, 1272, 1048, 644 },        -- the middle of window, without the light along its edges
@@ -105,18 +105,19 @@ local function long_art(key, cell, x, y, width, height, color, layer, ends)
 end
 
 local function seen(color, part) return rgb(color.R, color.G, color.B, color.A * part) end
+local INSIDE, EDGE = rgb(0.002, 0.002, 0.002, 1), rgb(skin.BRASS.R * 0.6, skin.BRASS.G * 0.6, skin.BRASS.B * 0.6)
 
 -- Nothing here comes or goes bit by bit: parts that are replaced in every frame are gone for some frames before the last one shows.
 
 -- Everything behind the texts. curtain: darken the field. divide: where the list on the left ends, or nil.
--- The picture of the window is lit along its edges, outside and inside. Only the light outside is wanted, so the inside is covered and
--- gets the middle of the picture instead.
+-- The picture of the window is lit along its edges, outside and inside. Only the light outside is wanted, so everything up to the edge is
+-- covered, and gets a line a little further in and the middle of the picture instead.
 function skin.window(left, top, width, height, curtain, divide)
-    if curtain then screen.box("skin curtain", -3000, -1500, 6000, 3000, rgb(0, 0, 0, 0.45), 90) else screen.take("skin curtain") end
-    art("skin window", "window", left - width * 0.04, top - height * 0.06, width * 1.08, height * 1.12, seen(skin.BRASS, 0.9), 91)
-    local x, y = math.floor(width * 0.0092 + 0.5), math.floor(height * 0.0138 + 0.5)
-    screen.box("skin back", left + x, top + y, width - 2 * x, height - 2 * y, rgb(0.002, 0.002, 0.002, 0.96), 92)
-    art("skin inside", "inside", left + x, top + y, width - 2 * x, height - 2 * y, seen(skin.BRASS, 0.75), 93)
+    if curtain then screen.box("skin curtain", -3000, -1500, 6000, 3000, rgb(0, 0, 0, 0.45), 89) else screen.take("skin curtain") end
+    art("skin window", "window", left - width * 0.04, top - height * 0.06, width * 1.08, height * 1.12, seen(skin.BRASS, 0.9), 90)
+    screen.box("skin back", left, top, width, height, INSIDE, 91)
+    screen.box("skin line", left + 9, top + 9, width - 18, height - 18, EDGE, 92)
+    art("skin inside", "inside", left + 10, top + 10, width - 20, height - 20, rgb(skin.BRASS.R * 0.75, skin.BRASS.G * 0.75, skin.BRASS.B * 0.75), 93)
     if divide then screen.box("skin divide", divide, top + 72, 1, height - 102, seen(skin.BRASS, 0.45), 94) else screen.take("skin divide") end
 end
 
@@ -128,9 +129,8 @@ function skin.row(row, left, y, width, step, value, usable)
     screen.box("skin value " .. row, value - 10, y - 2, left + width - value, step - 4, rgb(0, 0, 0, 0.38), 96)
 end
 function skin.no_row(row)
-    for _, name in ipairs { "skin row ", "skin value ", "skin bullet " } do screen.take(name .. row) end
+    for _, name in ipairs { "skin row ", "skin value " } do screen.take(name .. row) end
 end
-function skin.bullet(row, x, y, color) art("skin bullet " .. row, "bullet", x, y + 1, 22, 22, color or BULLET, 101) end
 
 -- The plate and the frame around the selected row. name is for more than one at a time.
 function skin.focus(name, left, y, width, height, layer, plate_only)

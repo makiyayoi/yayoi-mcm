@@ -614,14 +614,14 @@ local SLIDER = { arrow = 18, knob = 8, tall = 18, middle = 13 }
 local MARGIN, TEXT_SIZE = 24, 13
 local WHITE, GOLD, GRAY, DIM, KEY, LINE             -- the colors, and the size of the texts in the rows (arrange)
 local SIZE = TEXT_SIZE
-local INDENT, ARROWS = 29, 24       -- in the game's own look: where a text starts after its round mark, and after the arrow of a value
+local INDENT, ARROWS = 2, 24        -- in the game's own look: where a text starts on its plate, and after the arrow of a value
 -- Heights that are not the same in both looks. In the game's own one there is more room around the title, and a gap instead of the line above
 -- the key hints.
 local HEIGHTS = {
     [false] = { title = 20, list = LIST.first, list_rows = LIST.rows, panel = PANEL.first, help = HELP.first, keys = HELP.keys, rows = ROWS.first, amount = ROWS.amount, note = ROWS.note },
     [true] = { title = 16, list = -298, list_rows = 24, panel = -298, help = 176, keys = 236, rows = -300, amount = 166, note = 187 },
 }
-local ROOM, LOWEST = 16, 26         -- room around a heading there, and the lowest height of a row that makes place for it
+local ROOM, TIGHT, LOWEST = 17, 13, 26      -- there, the room above a heading, the one on a page that is too full, and the lowest height of a row before that
 
 local open = false
 local round                         -- the open radial menu { wheel = the number of the wheel, not counting empty ones, rest = seconds until something can be chosen after changing it, at = the chosen place or nil, mouse = { x, y }, after = function for when the buttons are let go }, or nil
@@ -727,9 +727,12 @@ local function settle()
 end
 
 -- Where the rows of the settings are: { [row] = { y =, text = the height of its texts } }, and how high a row is. In the game's own look a
--- heading has room around it. If the rows would not fit any more then, they all get a little lower, so that there are as many as ever.
+-- heading has room above it and half as much below. If the rows would not fit any more then, they all get a little lower, so that there are
+-- as many as ever.
 local function row_places(items, first)
-    local out, step, room, y = {}, PANEL.step, 0, PANEL.first
+    local out, step, room, y = {}, PANEL.step, ROOM, PANEL.first
+    local LETTERS = 15              -- how high the letters of a heading are
+    local function high(row) return (row > 1 and room or 0) + LETTERS + room // 2 end
     local count, whole = math.min(#items, PANEL.rows), PANEL.rows * PANEL.step
     if skin.on and count > 0 then
         local most = 0              -- the most headings that can be seen at once, so that nothing changes its height on the way down
@@ -738,17 +741,19 @@ local function row_places(items, first)
             for i = from, from + count - 1 do if items[i].type == "header" then heads = heads + 1 end end
             most = math.max(most, heads)
         end
-        if most > 0 then
-            room = math.max(0, math.min(ROOM, (whole - count * LOWEST) // most))
-            step = math.min(step, (whole - most * room) // count)
-        end
+        local function fitting() return count > most and math.min(PANEL.step, (whole - most * high(2)) // (count - most)) or PANEL.step end
+        step = fitting()
+        if step < LOWEST then room = TIGHT; step = fitting() end
     end
     for row = 1, PANEL.rows do
         local item = items[first + row - 1]
-        local head = item and item.type == "header" and room or 0
-        local above = row > 1 and head * 7 // 16 or 0
-        out[row] = { y = y, text = y + above + (step - PANEL.step) // 2 }
-        y = y + step + (row > 1 and head or head - head * 7 // 16)
+        if skin.on and item and item.type == "header" then
+            out[row] = { y = y, text = y - 8 + (row > 1 and room or 0) }
+            y = y + high(row)
+        else
+            out[row] = { y = y, text = y + (step - PANEL.step) // 2 }
+            y = y + step
+        end
     end
     return out, step
 end
@@ -770,6 +775,8 @@ end
 -- The texts of a row: with "> " if it is selected, or in the game's own look further to the right, beside the round mark.
 local function marked(mine, text) return skin.on and text or (mine and "> " or "   ") .. text end
 local function indent() return skin.on and INDENT or 0 end
+-- Where the other texts start: with the plates of the rows, in the narrow window with the texts of the rows.
+local function edge() return PANEL.left + (not skin.on and MARGIN or narrow and MARGIN + INDENT or 14) end
 
 local function draw_drop()
     if skin.on and drop.ask then
@@ -839,8 +846,8 @@ local function draw_keys(lines, first, count)
     for i = 1, count do
         local y, text = first + (i - 1) * HELP.step, lines[i] or { "", "" }
         local key = text[1]:gsub("{(%w+)}", names)
-        screen.write("key" .. i, PANEL.left + MARGIN, y, key, 12, KEY, 40)
-        screen.write("action" .. i, PANEL.left + MARGIN + HELP.action, y, text[2], 12, WHITE, 40)
+        screen.write("key" .. i, edge(), y, key, 12, KEY, 40)
+        screen.write("action" .. i, edge() + HELP.action, y, text[2], 12, WHITE, 40)
     end
 end
 
@@ -865,7 +872,6 @@ local function draw_list()
         skin.no_focus("item")
         local y = ROWS.first + (list.at - first) * ROWS.step
         skin.focus("long", PANEL.left + 10, y - 6, PANEL.width - 20, 36, 95)
-        skin.bullet("long", PANEL.left + MARGIN - 8, y, skin.YELLOW)
     end
     for line = 1, ROWS.rows do
         local index = first + line - 1
@@ -877,9 +883,9 @@ local function draw_list()
     local help = screen.wrap(say(item.help), PANEL.help)
     local above, below = item.amount and amount_text(item, item.rows[list.at]), say(item.note)
     if not above and below == "" then above, below = help[1] or "", help[2] or "" end
-    screen.write("amount", PANEL.left + MARGIN, ROWS.amount, above or "", TEXT_SIZE, item.amount and GOLD or WHITE, 70)
+    screen.write("amount", edge(), ROWS.amount, above or "", TEXT_SIZE, item.amount and GOLD or WHITE, 70)
     if amount_slides() then draw_slider("amount", ROWS.amount, item.amount, item.rows[list.at].amount, nil, GOLD) else screen.remove("^slide ") end
-    screen.write("note", PANEL.left + MARGIN, ROWS.note, below, TEXT_SIZE, WHITE, 70)
+    screen.write("note", edge(), ROWS.note, below, TEXT_SIZE, WHITE, 70)
     if not skin.on then screen.box("line", PANEL.left + MARGIN, ROWS.line, PANEL.width - 2 * MARGIN, 1, screen.LINE) end
     local lines = {}
     for _, line in ipairs(T[pad and "pad_list" or "list"]) do
@@ -899,14 +905,14 @@ local function paint()
         for _, name in ipairs { "^list$", "^title$", "^mod%d+$" } do screen.remove(name) end
     else
         if not skin.on then screen.box("list", LIST.left, TOP, LIST.width, HEIGHT) end
-        screen.write("title", LIST.left + MARGIN, TOP + PANEL.head, T.title, 14, skin.on and KEY or WHITE, 36)
+        screen.write("title", LIST.left + MARGIN + indent(), TOP + PANEL.head, T.title, 14, skin.on and KEY or WHITE, 36)
         first = top(place(chosen), #order, LIST.rows)
     end
     if skin.on then
         local left = narrow and PANEL.left or LIST.left
         skin.window(left, TOP, PANEL.left + PANEL.width - left, HEIGHT, not narrow, not narrow and PANEL.left - 4 or nil)
-        skin.title(PANEL.left + MARGIN - 14, TOP + 38, PANEL.width - 2 * MARGIN + 28)
-        if narrow then skin.no_focus("mod"); screen.take("skin bullet mod") end
+        skin.title(PANEL.left + 8, TOP + 38, PANEL.width - 15)
+        if narrow then skin.no_focus("mod") end
     else screen.box("panel", PANEL.left, TOP, PANEL.width, HEIGHT) end
     for row = 1, narrow and 0 or LIST.rows do
         local id = order[first + row - 1]
@@ -914,18 +920,16 @@ local function paint()
         if mine and skin.on then
             local y = LIST.first + (row - 1) * LIST.step
             skin.focus("mod", LIST.left + 10, y - 6, LIST.width - 16, 36, 95, pane ~= "mods")
-            skin.bullet("mod", LIST.left + MARGIN - 8, y, skin.YELLOW)
         end
         screen.write("mod" .. row, LIST.left + MARGIN + indent(), LIST.first + (row - 1) * LIST.step,
             id and marked(mine, say(mods[id].title)) or "", TEXT_SIZE,
             id and mods[id].broken and screen.RED or mine and (pane == "mods" and GOLD or WHITE) or GRAY, 38)
     end
-    screen.write("name", PANEL.left + MARGIN, TOP + PANEL.head, (say(mod.title) .. (list and " - " .. say(list.item.title) .. "  " .. list.at .. " / " .. #list.item.rows or page and " - " .. say(page.title) or (mod.version and "  v" .. mod.version or "") .. (mod.author and "  by " .. mod.author or ""))):gsub("%s*[\r\n]+%s*", " "), 14, skin.on and GOLD or WHITE, PANEL.name)
+    screen.write("name", edge(), TOP + PANEL.head, (say(mod.title) .. (list and " - " .. say(list.item.title) .. "  " .. list.at .. " / " .. #list.item.rows or page and " - " .. say(page.title) or (mod.version and "  v" .. mod.version or "") .. (mod.author and "  by " .. mod.author or ""))):gsub("%s*[\r\n]+%s*", " "), 14, skin.on and GOLD or WHITE, PANEL.name)
     if list then draw_list(); return end
     for _, name in ipairs { "^row%d", "^slide %a+ amount$", "^amount$", "^note$", "^key6$", "^action6$" } do screen.remove(name) end
     if skin.on then
         skin.no_focus("long")
-        screen.take("skin bullet long")
     end
     first = top(at, #items, PANEL.rows)
     local places, step = row_places(items, first)
@@ -937,8 +941,8 @@ local function paint()
         local empty = row == 1 and #items == 0 and (mod.old and T.old:format(mod.old, VERSION) or mod.broken and T.broken or T.nothing) or ""
         local head = item and item.type == "header"
         if head and color == WHITE then color = KEY end
-        if head then screen.box("head " .. row, PANEL.left + MARGIN, y + 25, PANEL.width - 2 * MARGIN, 1, LINE) else screen.remove("^head " .. row .. "$") end
-        screen.write("item" .. row, PANEL.left + MARGIN + (item and not head and indent() or 0), y, head and say(item.title) or item and marked(mine, say(item.title)) or empty, SIZE, color, PANEL.title)
+        if head and not skin.on then screen.box("head " .. row, PANEL.left + MARGIN, y + 25, PANEL.width - 2 * MARGIN, 1, LINE) else screen.remove("^head " .. row .. "$") end
+        screen.write("item" .. row, head and edge() or PANEL.left + MARGIN + indent(), y, head and say(item.title) or item and marked(mine, say(item.title)) or empty, SIZE, color, PANEL.title)
         local x, toggle = PANEL.left + PANEL.value, item and item.type == "toggle"
         if item and item.type == "number" then item.bar = slides(item) end
         local arrows = item and has_arrows(item)
@@ -946,7 +950,6 @@ local function paint()
         if skin.on then
             if item and not head then
                 skin.row(row, PANEL.left + 10, places[row].y, PANEL.width - 20, step, x, color ~= DIM)
-                skin.bullet(row, PANEL.left + MARGIN - 8, y, mine and skin.YELLOW or color == DIM and DIM or nil)
             else skin.no_row(row) end
             if arrows then
                 local arrow = mine and skin.YELLOW or color == DIM and DIM or skin.ARROW
@@ -963,7 +966,7 @@ local function paint()
     local help = screen.wrap(drop and drop.ask and (skin.on and "" or say(drop.ask)) or item and say(item.help) or mod.old and T.update or mod.broken and T.why .. mod.broken or "", PANEL.help)
     local also = item and item.type == "key" and not drop and users(value_of(chosen, item), item)
     if also then help[2] = T.also:format(also) end
-    for i = 1, 2 do screen.write("help" .. i, PANEL.left + MARGIN, HELP.first + (i - 1) * HELP.step, help[i] or "", 12, not item and mod.broken and screen.RED or WHITE, PANEL.help + 4) end
+    for i = 1, 2 do screen.write("help" .. i, edge(), HELP.first + (i - 1) * HELP.step, help[i] or "", 12, not item and mod.broken and screen.RED or WHITE, PANEL.help + 4) end
     if not skin.on then screen.box("line", PANEL.left + MARGIN, HELP.line, PANEL.width - 2 * MARGIN, 1, screen.LINE) end
     local lines = {}
     for _, line in ipairs(T[(pad and "pad_" or "") .. (capture and (capture.needed and "needed" or "capture") or drop and "drop" or pane)]) do
