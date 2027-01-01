@@ -1,0 +1,1 @@
+{ "id": "compat.direct120", "name": "Compat", "version": "1.0.0", "needs": { "makiyayoi.yayoi-mcm": "1.1.0" } }

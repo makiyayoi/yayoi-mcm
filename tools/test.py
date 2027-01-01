@@ -1311,13 +1311,17 @@ for folder in sorted((ROOT / "tools" / "compat").iterdir()):
         return bool(re.search(rf"^{re.escape(me)}: {re.escape(what)}$", z.log, re.M))
     z.press("F8", "Enter")
     fine = [row(z.text, "On") == (True, "On"), row(z.text, "Size") == (False, "150%"), row(z.text, "Color")[1] == "[ White ]", row(z.text, "List")[1] == "None"]
-    if "110" in me:
+    if "110" in me or "120" in me:
         fine += [row(z.text, "Extra") == (False, "Off")]
     z.press("Down", "Right", "Down", "Right", "Down", "Down", "Enter")
     z.wait()
     fine += [told("change size=155"), told("change color=gold"), row(z.text, "Speed") == (True, "4")]
     z.press("Right", "BackSpace", "Up", "Enter")
     z.wait(12)
+    if "120" in me:                 # it has the menu come back at its item
+        fine += [row(z.text, "List") == (True, "Chosen")]
+        z.press("F8")
+        z.wait(12)
     fine += [told("change speed=5"), told("open list false"), z.text == "" and z.free]
     newer = "button" in (folder / "main.lua").read_text(encoding="utf-8")
     keyed = "call_key" in (folder / "main.lua").read_text(encoding="utf-8")
