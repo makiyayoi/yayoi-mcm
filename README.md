@@ -39,12 +39,12 @@ The menu only lists mods that support it. You can change the F8 key in **MCM Set
 
 | | Keyboard and mouse | Gamepad (Xbox names) |
 |---|---|---|
-| Move | Up / Down, wheel | D-pad Up / Down |
-| Go to the settings | Enter, Right, click | A, Right |
-| Change a value | Left / Right (hold to go faster), drag the knob, click `<` or `>` | D-pad Left / Right |
+| Move | Up / Down, wheel | D-pad or either stick, up / down |
+| Go to the settings | Enter, Right, click | A, D-pad or stick right |
+| Change a value | Left / Right (hold to go faster), drag the knob, click the arrows | D-pad or stick, left / right |
 | Turn on or off, open, choose | Enter, click | A |
 | Back | Backspace, Esc | B |
-| Next group in a long list | Left / Right | D-pad Left / Right |
+| Next group in a long list | Left / Right | D-pad or stick, left / right |
 | Change the number of a row in a long list | F9 / F10 | LB / RB |
 | Reset the selected item | R | X |
 | Close | F8, or Esc in the settings or the list | B in the list |

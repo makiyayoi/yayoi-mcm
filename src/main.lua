@@ -35,11 +35,11 @@ local T = { title = "Yayoi MCM", on = "On", off = "Off", open = "Open", back = "
             mods = { { "Up / Down / Wheel", "Move" }, { "Enter / Right / Click", "Select" }, { "Esc / {menu}", "Close" } },
             items = { { "Up / Down / Wheel", "Move" }, { "Left / Right", "Change", "change" }, { "Enter / Click", "Toggle / Open" },
                       { "R", "Reset to Default", "reset" }, { "Backspace / Esc", "Back / Close", "main" }, { "Backspace / Esc", "Back", "page" } },
-            pad_mods = { { "D-pad Up / Down", "Move" }, { "D-pad Right / {a}", "Select" }, { "{b}", "Close" } },
-            pad_items = { { "D-pad Up / Down", "Move" }, { "D-pad Left / Right", "Change", "change" }, { "{a}", "Toggle / Open" },
+            pad_mods = { { "Up / Down", "Move" }, { "Right / {a}", "Select" }, { "{b}", "Close" } },
+            pad_items = { { "Up / Down", "Move" }, { "Left / Right", "Change", "change" }, { "{a}", "Toggle / Open" },
                           { "{x}", "Reset to Default", "reset" }, { "{b}", "Back" } },
             drop = { { "Up / Down / Wheel", "Move" }, { "Enter / Click", "Select" }, { "Backspace / Esc", "Cancel" }, { "{menu}", "Close" } },
-            pad_drop = { { "D-pad Up / Down", "Move" }, { "{a}", "Select" }, { "{b}", "Cancel" } },
+            pad_drop = { { "Up / Down", "Move" }, { "{a}", "Select" }, { "{b}", "Cancel" } },
             capture = { { "Any other key", "Use this key" }, { "Esc", "No key" }, { "Backspace / Click", "Cancel" } },
             needed = { { "Any other key", "Use this key" }, { "Backspace / Esc", "Cancel" } },     -- items that must have a key
             pad_needed = { { "Keyboard key", "Use this key" }, { "{b}", "Cancel" } },
@@ -47,7 +47,7 @@ local T = { title = "Yayoi MCM", on = "On", off = "Off", open = "Open", back = "
             -- long list (list)
             list = { { "Up / Down / Wheel", "Move" }, { "Left / Right", "Change ", "group" }, { "Enter / Click", "Select" },
                      { "R", "Reset to Default", "reset" }, { "F9 / F10", "Smaller / Larger", "amount" }, { "Backspace / Esc", "Back" } },
-            pad_list = { { "D-pad Up / Down", "Move" }, { "D-pad Left / Right", "Change ", "group" }, { "{a}", "Select" },
+            pad_list = { { "Up / Down", "Move" }, { "Left / Right", "Change ", "group" }, { "{a}", "Select" },
                          { "{x}", "Reset to Default", "reset" }, { "{lb} / {rb}", "Smaller / Larger", "amount" }, { "{b}", "Back" } },
             group = "Group", nobody = "None", vacant = "Empty",
             drag = " / Drag", requires = "Needs", now = "Current" }
@@ -1250,6 +1250,39 @@ local pending                       -- what to tell after closing { mod, item, e
 local game_pad                      -- whether the game thinks that a gamepad was used last
 local started = false
 
+-- up: what the stick gives when it is pushed up. The right one counts down in this game, with its camera options at their defaults too.
+local STICKS = { { "Gamepad_LeftX", "Gamepad_LeftY", up = 1 }, { "Gamepad_RightX", "Gamepad_RightY", up = -1 } }
+local TILT = 0.5                    -- how far a stick must be tilted
+-- The sticks work like the D-pad while this screen is open. Each one: { way = "up", "down", "left" or "right", used = it must come back to the middle
+-- first }. way: what they point at now, fresh: since this frame
+local levers = { ENTER = 0.6, LEAVE = 0.35 }    -- how far a stick must be tilted to count, and how far it goes back until it does not any more
+
+-- After opening: a stick that is still held from before does not count.
+function levers.start() levers.way, levers.fresh, levers[1], levers[2] = nil, false, { used = true }, { used = true } end
+
+-- In every frame. Only a clear direction counts, and it does not turn into another one until the stick was in the middle.
+function levers.read(player)
+    local before = levers.way
+    levers.way = nil
+    for i, stick in ipairs(STICKS) do
+        local one = levers[i]
+        local x = tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[1]))) or 0
+        local y = (tonumber((unreal.object.call(player, "GetInputAnalogKeyState", stick[2]))) or 0) * stick.up
+        local wide, high = math.abs(x), math.abs(y)
+        if one.way then
+            local part = one.way == "up" and y or one.way == "down" and -y or one.way == "right" and x or -x
+            if part < levers.LEAVE then one.way, one.used = nil, true end
+        end
+        if math.max(wide, high) < levers.LEAVE then one.used = false
+        elseif not one.way and not one.used and math.max(wide, high) >= levers.ENTER and math.min(wide, high) <= math.max(wide, high) * 0.6 then
+            one.way = high > wide and (y > 0 and "up" or "down") or high <= wide and (x > 0 and "right" or "left") or nil
+        end
+        levers.way = levers.way or one.way
+    end
+    levers.fresh = levers.way ~= nil and levers.way ~= before
+end
+levers.start()
+
 -- When a button or Reset All is chosen.
 local function press(item)
     if item.type == "reset" then reset_all(chosen) else queue[#queue + 1] = { "pressed", chosen, item.name, pad } end
@@ -1386,6 +1419,7 @@ local function open_menu(player, id, item, to)
     offer_places()
     open, held, leaving, game_pad, dirty, wanted_at = true, {}, nil, nil, false, nil
     bars.view = {}
+    levers.start()
     chosen, pane, at, page = order[1], "mods", 1, nil      -- always starts at the top of the list on the left
     if game.stopped() ~= player then game.stop(player) end
     covers.hide()
@@ -1487,9 +1521,6 @@ local function choose(player)
     end
 end
 
--- up: what the stick gives when it is pushed up. The right one counts down in this game, with its camera options at their defaults too.
-local STICKS = { { "Gamepad_LeftX", "Gamepad_LeftY", up = 1 }, { "Gamepad_RightX", "Gamepad_RightY", up = -1 } }
-local TILT = 0.5                    -- how far a stick must be tilted
 local LET_GO = 0.12                 -- seconds. Of two directions held together, one is always let go a little earlier
 
 -- What the arrow keys (front is "") or the D-pad point at: the direction, or nil. Two together are the one between them.
@@ -1673,6 +1704,7 @@ infinifusion.tick.on(function(frame)
                 return true
             end
         end
+        if open and levers.way == name and (levers.fresh or state == "IsInputKeyDown") then pad = true; return true end
         return false
     end
     local function pressed(name) return any(name, "WasInputKeyJustPressed") end
@@ -1741,6 +1773,7 @@ infinifusion.tick.on(function(frame)
     end
     game.keep_stopped(player)
     covers.keep_hidden(frame.seconds)
+    levers.read(player)
 
     if leaving then
         if any("use", "IsInputKeyDown") or any("click", "IsInputKeyDown") then return end

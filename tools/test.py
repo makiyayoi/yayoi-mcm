@@ -139,7 +139,7 @@ a.press("F8")
 ok("It does not open during the main menu", MENU not in a.text and a.free)
 a.g.CAMP = False
 a.hold_right(9)
-ok("Holding opens it with gamepad hints. The Right still held does not move anything", MENU in a.text and "D-pad Right / A\nSelect\n" in a.text and row(a.text, "Show Text") == (False, "Off"))
+ok("Holding opens it with gamepad hints. The Right still held does not move anything", MENU in a.text and "Right / A\nSelect\n" in a.text and row(a.text, "Show Text") == (False, "Off"))
 a.press("Gamepad_FaceButton_Bottom", "Gamepad_DPad_Down")
 a.tick("Gamepad_FaceButton_Right", "Gamepad_FaceButton_Right")
 still = "> Text Size" in a.text
@@ -397,7 +397,7 @@ ok("Left and Right take one step. Held long they get faster and stay on the step
 s.press("Down", "R", "Up", "R")
 s.tick("Gamepad_DPad_Left", "Gamepad_DPad_Left", dt=0.016)
 s.tick()
-ok("On a gamepad it moves in single steps too, with the same hints", row(s.text, "Size") == (True, "95%") and "D-pad Left / Right\nChange\n" in s.text)
+ok("On a gamepad it moves in single steps too, with the same hints", row(s.text, "Size") == (True, "95%") and "Left / Right\nChange\n" in s.text)
 
 for how in ("F8", "a battle", "loading"):
     grab(s, BAR[0] + 125, line_of(0))
@@ -910,7 +910,7 @@ for _ in range(6):
     seen.append(hints())
 ok("The hints for R and Left / Right are shown only for items where they work", seen == [(True, True), (True, True), (False, False), (False, False), (False, False), (False, True), (True, True)])
 v.press("Down", "Gamepad_DPad_Up", "Gamepad_DPad_Down")
-ok("The hints for a gamepad do the same (Reset All)", hints() == (False, False) and "D-pad Up / Down" in v.text and keys_fit(v, 3))
+ok("The hints for a gamepad do the same (Reset All)", hints() == (False, False) and "Up / Down" in v.text and keys_fit(v, 3))
 
 # assigning keys
 KEYED = """

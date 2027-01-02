@@ -1,4 +1,5 @@
 """The tests of the radial menu. tools/test.py runs them too. Alone: python tools/radial.py"""
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -240,6 +241,67 @@ def check():
     g.press(A)
     g.wait()
     yield "Radial: what cannot be used sounds like an error", list(g.g.SOUNDS.values())[-1] == "Error" and seen(g) == []
+
+    # the sticks in the settings themselves
+    for side, up in ("Left", 1), ("Right", -1):
+        g = game()
+        g.g.STICK = g.lua.table_from({f"Gamepad_{side}Y": -up})
+        g.hold_right()
+        g.wait()
+        here = lambda: [line[2:] for line in g.text.splitlines() if line.startswith("> ")]
+        began = here()
+        stick(g, side=side)
+        yield f"Settings: a {side.lower()} stick held from before opening does nothing", len(began) == 1 and here() == began
+        stick(g, 0, -up, side)
+        moved = here()
+        for _ in range(5):          # 0.25 seconds, and it trembles
+            stick(g, 0.3, -0.5 * up, side)
+        once = here()
+        stick(g, side=side)
+        stick(g, 0, up, side)
+        yield f"Settings: the {side.lower()} stick moves once, up and down", moved != began and once == moved and here() == began
+        stick(g, side=side)
+        stick(g, 0.6, -0.6 * up, side)
+        stick(g, 0.4, 0, side)
+        slanted = here() == began and "Left / Right" not in g.text
+        stick(g, side=side)
+        stick(g, 1, 0.2, side)
+        stick(g, side=side)
+        yield f"Settings: between two directions or a little does nothing, right goes to the settings ({side.lower()})", slanted and len(here()) == 2 and "Left / Right\nChange" in g.text
+        stick(g, 1, 0, side)
+        on = re.search("> Enabled\n(.*)", g.text)[1]
+        stick(g, side=side)
+        stick(g, -1, 0, side)
+        yield f"Settings: left and right change a value, and the help names no D-pad ({side.lower()})", on == "On" and re.search("> Enabled\n(.*)", g.text)[1] == "Off" and "D-pad" not in g.text
+        stick(g, side=side)
+        for _ in range(30):
+            stick(g, 0, up, side)
+        far = here()
+        for _ in range(2):
+            stick(g, 0, up, side)
+        yield f"Settings: held, it goes on like the D-pad ({side.lower()})", far != here()
+        stick(g, side=side)
+        g.press("F8")
+        g.wait(12)
+        yield f"Settings: and everything comes back ({side.lower()})", g.free
+    g = game({3: "pick"})           # chosen in the radial menu with the stick, which is still held when the list opens
+    g.hold_right()
+    g.wait(6)
+    stick(g, 1)
+    g.press(A)
+    for _ in range(12):
+        stick(g, 1)
+    first = re.findall("^> (.*)$", g.text, re.M)[-1]
+    stick(g)
+    stick(g, 0, -1)
+    yield "Settings: opened from the radial menu with a stick, it waits until the stick was let go", "Demon  1 / 2" in g.text.replace("2 / 2", "1 / 2") and first != re.findall("^> (.*)$", g.text, re.M)[-1]
+    g = game()
+    g.press("F8", "Enter", "Down", "Down", "Down")
+    stick(g)
+    g.press("Enter")
+    asked = re.findall("^> (.*)$", g.text, re.M)[-1]
+    stick(g, 0, -1)
+    yield "Settings: the sticks work in a question too", asked == "Cancel" and re.findall("^> (.*)$", g.text, re.M)[-1] != "Cancel"
 
     for name, event in (("call", "pressed call true"), ("own", "open_screen own true")):
         g = game({3: name})
